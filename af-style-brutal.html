@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FACTORY. — Pure-Agent Company</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f0f0f;
+  --ink:#f2f2f2;
+  --mid:#8f8f8f;
+  --dim:#4a4a4a;
+  --line:#2e2e2e;
+  --red:#ff2b2b;
+  --red-ink:#0f0f0f;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Archivo',sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+::selection{background:var(--red);color:var(--red-ink)}
+
+/* ---------- ticker ---------- */
+.ticker{position:fixed;top:0;left:0;right:0;height:44px;background:var(--red);color:var(--red-ink);z-index:40;overflow:hidden;display:flex;align-items:center}
+.ticker-track{display:flex;white-space:nowrap;animation:tick 22s linear infinite;font-family:'Archivo Black',sans-serif;font-size:13px;letter-spacing:0.08em;text-transform:uppercase}
+.ticker span{padding:0 22px}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* ---------- masthead ---------- */
+.mast{position:fixed;top:44px;left:0;right:0;z-index:30;display:flex;align-items:stretch;border-bottom:3px solid var(--ink);background:var(--bg)}
+.mast h1{font-family:'Archivo Black',sans-serif;font-size:clamp(26px,4vw,48px);line-height:1;padding:12px 24px;text-transform:uppercase}
+.mast h1 em{color:var(--red);font-style:normal}
+.mast-cells{display:flex;margin-left:auto}
+.mast-cell{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 22px;border-left:3px solid var(--ink)}
+.mc-k{font-size:9px;letter-spacing:0.16em;color:var(--dim);text-transform:uppercase;font-weight:700}
+.mc-v{font-family:'Archivo Black',sans-serif;font-size:15px}
+.mc-v.red{color:var(--red)}
+
+/* ---------- floor ---------- */
+#floor{position:absolute;top:118px;bottom:76px;left:292px;right:308px;z-index:2}
+#wires{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;width:168px;transform:translate(-50%,-50%);background:var(--bg);border:3px solid var(--ink);z-index:3;transition:border-color .15s}
+.node.tier0{width:196px;border-color:var(--red)}
+.node.tier1{width:178px}
+.node.hot{border-color:var(--red)}
+.node.done-flash{border-color:var(--ink)}
+.n-head{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px;border-bottom:2px solid var(--line)}
+.n-id{font-family:'Archivo Black',sans-serif;font-size:13px;text-transform:uppercase}
+.node.tier0 .n-id{font-size:16px;color:var(--red)}
+.n-idx{font-size:9px;color:var(--dim);font-weight:700;letter-spacing:0.1em}
+.n-role{padding:7px 12px;font-size:9.5px;color:var(--mid);border-bottom:2px solid var(--line);text-transform:uppercase;letter-spacing:0.06em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n-status{display:block;padding:9px 12px;font-family:'Archivo Black',sans-serif;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);transition:all .15s}
+.n-status.busy{color:var(--red)}
+.n-status.think{color:var(--ink)}
+.n-status.rev{background:var(--red);color:var(--red-ink)}
+.n-status.ok{background:var(--ink);color:var(--bg)}
+.n-bar{height:5px;background:var(--line)}
+.n-bar i{display:block;height:100%;width:0;background:var(--red)}
+#spawn{margin-top:16px;width:100%;background:var(--red);color:var(--red-ink);border:none;font-family:'Archivo Black',sans-serif;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;padding:14px;transition:all .12s}
+#spawn:hover{background:var(--ink);color:var(--bg)}
+.node.spawn-in{animation:spawnIn .4s steps(6) both}
+@keyframes spawnIn{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+
+/* ---------- panels ---------- */
+.panel{position:fixed;z-index:20;background:var(--bg)}
+#roster{top:118px;left:0;bottom:76px;width:292px;border-right:3px solid var(--ink);display:flex;flex-direction:column}
+.p-head{font-family:'Archivo Black',sans-serif;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;padding:14px 18px;border-bottom:3px solid var(--ink);display:flex;justify-content:space-between}
+.p-head b{color:var(--red)}
+#r-list{flex:1;overflow-y:auto}
+.r-item{padding:13px 18px;border-bottom:2px solid var(--line);border-left:4px solid transparent;transition:all .12s}
+.r-item.hot{border-left-color:var(--red);background:#161616}
+.r-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.r-name{font-family:'Archivo Black',sans-serif;font-size:12px;text-transform:uppercase}
+.r-state{font-size:9px;letter-spacing:0.14em;color:var(--dim);text-transform:uppercase;font-weight:700}
+.r-state.on{color:var(--red)}
+.r-meta{font-size:10.5px;color:var(--mid);margin-top:4px}
+#spawn{margin:16px 18px 18px;width:auto}
+
+#queue{top:118px;right:0;width:308px;height:44vh;border-left:3px solid var(--ink);border-bottom:3px solid var(--ink);display:flex;flex-direction:column}
+#q-list{flex:1;overflow-y:auto}
+.q-item{padding:12px 18px;border-bottom:2px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:baseline}
+.q-tag{font-family:'Archivo Black',sans-serif;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);border:2px solid var(--line);padding:4px 8px;white-space:nowrap;transition:all .15s}
+.q-tag.run{color:var(--red);border-color:var(--red)}
+.q-tag.done{color:var(--ink);border-color:var(--ink)}
+.q-name{font-size:12px;font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-owner{font-size:9.5px;color:var(--dim);letter-spacing:0.1em;text-transform:uppercase;font-weight:700}
+.q-empty{padding:18px;font-size:11.5px;color:var(--dim);line-height:1.7}
+
+#feedwrap{right:0;bottom:76px;width:308px;height:calc(56vh - 152px);border-left:3px solid var(--ink);display:flex;flex-direction:column}
+#feed{flex:1;overflow-y:auto;padding:14px 18px;font-size:11px;line-height:1.9;color:var(--mid)}
+#feed div{border-bottom:2px dotted var(--line);padding:5px 0}
+#feed .t{color:var(--dim)}
+#feed .mg{color:var(--ink);font-weight:700}
+#feed .wk{color:var(--red);font-weight:700}
+#feed .ok{color:var(--ink);font-weight:700}
+#feed .sys{color:var(--dim)}
+
+/* ---------- command ---------- */
+.cmd{position:fixed;left:292px;right:308px;bottom:0;height:76px;z-index:31;display:flex;align-items:stretch;background:var(--bg);border-top:3px solid var(--red)}
+.cmd-tag{display:flex;align-items:center;padding:0 22px;border-right:3px solid var(--ink);font-family:'Archivo Black',sans-serif;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;color:var(--red);white-space:nowrap}
+.cmd-input{flex:1;background:transparent;border:none;outline:none;color:var(--ink);padding:0 22px;font-size:14px;font-weight:500}
+.cmd-input::placeholder{color:var(--dim)}
+.cmd-go{display:flex;align-items:center;padding:0 28px;border-left:3px solid var(--ink);font-family:'Archivo Black',sans-serif;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink);transition:all .12s}
+.cmd-go:hover{background:var(--ink);color:var(--bg)}
+.typing{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:31;font-family:'Archivo Black',sans-serif;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;display:none;background:var(--ink);color:var(--bg);padding:8px 16px}
+.typing.show{display:block}
+.typing i{animation:blk .7s steps(1) infinite;font-style:normal}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blk{50%{opacity:0}}
+
+/* ---------- overlay ---------- */
+#overlay{position:fixed;inset:0;z-index:80;background:rgba(15,15,15,0.97);display:none;align-items:center;justify-content:center}
+#overlay.show{display:flex}
+.ov-box{width:min(680px,calc(100vw - 40px));border:3px solid var(--ink);background:var(--bg)}
+.ov-head{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:3px solid var(--ink)}
+.ov-title{font-family:'Archivo Black',sans-serif;font-size:22px;text-transform:uppercase}
+.ov-title em{color:var(--red);font-style:normal}
+.ov-sub{font-size:10px;color:var(--mid);letter-spacing:0.14em;text-transform:uppercase;font-weight:700}
+.steps{padding:0}
+.step{display:grid;grid-template-columns:80px 1fr;gap:18px;padding:16px 24px;border-bottom:2px solid var(--line);opacity:0.25;transition:opacity .2s steps(4)}
+.step.on{opacity:1}
+.step.done{opacity:0.75}
+.step-num{font-family:'Archivo Black',sans-serif;font-size:14px;color:var(--dim)}
+.step.on .step-num{color:var(--red)}
+.step-t{font-family:'Archivo Black',sans-serif;font-size:14px;text-transform:uppercase;margin-bottom:4px}
+.step-d{font-size:12px;color:var(--mid);line-height:1.7}
+.proto{margin:18px 24px;border:3px solid var(--red);display:none}
+.proto.show{display:block}
+.proto-head{display:flex;justify-content:space-between;padding:14px 18px;border-bottom:2px solid var(--line);font-family:'Archivo Black',sans-serif;font-size:13px;text-transform:uppercase}
+.proto-head b{color:var(--red)}
+.pm-grid{display:grid;grid-template-columns:1fr 1fr}
+.pm-cell{padding:13px 18px;border-bottom:2px solid var(--line)}
+.pm-cell:nth-child(odd){border-right:2px solid var(--line)}
+.pm-cell:nth-last-child(-n+2){border-bottom:none}
+.pm-k{font-size:9.5px;color:var(--dim);letter-spacing:0.14em;text-transform:uppercase;font-weight:700;margin-bottom:4px}
+.pm-v{font-size:13.5px;font-weight:700}
+.ov-actions{display:flex;border-top:3px solid var(--ink)}
+.ov-actions button{flex:1;padding:17px;font-family:'Archivo Black',sans-serif;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;transition:all .12s;background:none;border:none;color:var(--ink)}
+#ov-close{border-right:3px solid var(--ink);color:var(--mid)}
+#ov-close:hover{color:var(--ink)}
+#ov-open{background:var(--red);color:var(--red-ink)}
+#ov-open:hover{background:var(--ink);color:var(--bg)}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line)}
+::-webkit-scrollbar-track{background:var(--bg)}
+
+/* ---------- responsive ---------- */
+@media(max-width:1240px){
+  #roster{width:236px}
+  #queue,#feedwrap{width:248px}
+  #floor{left:236px;right:248px}
+  .cmd{left:236px;right:248px}
+  .mast-cells .mast-cell:nth-child(2){display:none}
+}
+@media(max-width:860px){
+  .mast{flex-wrap:wrap}
+  .mast h1{font-size:24px;padding:10px 16px}
+  .mast-cells{width:100%;margin-left:0;border-top:3px solid var(--ink);overflow-x:auto}
+  .mast-cell{border-left:none;border-right:3px solid var(--ink);padding:8px 14px}
+  #floor{left:8px;right:8px;top:140px;bottom:130px}
+  .node{width:88px}
+  .node.tier0{width:132px}
+  .node.tier1{width:118px}
+  .n-idx{display:none}
+  #nd-w1{left:12%!important}#nd-w2{left:37.5%!important}#nd-w3{left:62.5%!important}#nd-qa{left:88%!important}
+  .n-id{font-size:9.5px}
+  .node.tier0 .n-id{font-size:11.5px}
+  .n-role{display:none}
+  #roster,#queue,#feedwrap{display:none}
+  .cmd{left:0;right:0;bottom:64px;height:64px}
+  .cmd-go{display:none}
+  .typing{bottom:136px}
+}
+</style>
+</head>
+<body>
+
+<div class="ticker"><div class="ticker-track" id="tick"></div></div>
+
+<div class="mast">
+  <h1>Factory<em>.</em></h1>
+  <div class="mast-cells">
+    <div class="mast-cell"><span class="mc-k">Ca làm việc</span><span class="mc-v">#042</span></div>
+    <div class="mast-cell"><span class="mc-k">Nhân sự</span><span class="mc-v">1 + <span class="red" id="pill-agents">5</span></span></div>
+    <div class="mast-cell"><span class="mc-k">Chi phí hôm nay</span><span class="mc-v red" id="pill-cost">$0.00</span></div>
+  </div>
+</div>
+
+<section id="floor">
+  <svg id="wires"></svg>
+</section>
+
+<aside class="panel" id="roster">
+  <div class="p-head"><span>01 / Nhân sự</span><b id="r-count">6</b></div>
+  <div id="r-list"></div>
+  <button id="spawn">+ Deploy worker mới</button>
+</aside>
+
+<aside class="panel" id="queue">
+  <div class="p-head"><span>02 / Task</span><b id="q-count">0</b></div>
+  <div id="q-list"><div class="q-empty">Chưa có task. Giao việc cho Manager ở khung lệnh bên dưới.</div></div>
+</aside>
+
+<aside class="panel" id="feedwrap">
+  <div class="p-head"><span>03 / Nhật ký</span><b>LIVE</b></div>
+  <div id="feed"></div>
+</aside>
+
+<div class="typing" id="typing">Manager đang soạn<i>_</i><i>_</i><i>_</i></div>
+
+<div class="cmd">
+  <span class="cmd-tag">▸ Manager</span>
+  <input class="cmd-input" id="cmd" placeholder="GIAO VIỆC — VÍ DỤ: THÊM TRANG THANH TOÁN CHO APP" autocomplete="off">
+  <button class="cmd-go" id="cmd-go">Gửi →</button>
+</div>
+
+<div id="overlay">
+  <div class="ov-box">
+    <div class="ov-head">
+      <div class="ov-title">Click to <em>Magic</em></div>
+      <div class="ov-sub">Ý tưởng → Ontology → Spec → Prototype</div>
+    </div>
+    <div class="steps" id="steps">
+      <div class="step"><div class="step-num">01</div><div><div class="step-t">Phân tích ý định</div><div class="step-d" id="sd-1">Đang đọc ý tưởng đầu vào…</div></div></div>
+      <div class="step"><div class="step-num">02</div><div><div class="step-t">Truy vấn ontology</div><div class="step-d" id="sd-2">Dò nhiều hop trên đồ thị tri thức cá nhân…</div></div></div>
+      <div class="step"><div class="step-num">03</div><div><div class="step-t">Tổng hợp spec</div><div class="step-d" id="sd-3">Rút ra yêu cầu chức năng từ insight đã kiểm chứng…</div></div></div>
+      <div class="step"><div class="step-num">04</div><div><div class="step-t">Dựng prototype</div><div class="step-d" id="sd-4">Sinh khung giao diện chạy được…</div></div></div>
+    </div>
+    <div class="proto" id="proto">
+      <div class="proto-head"><span>Output</span><b>Habit Tracker MVP</b></div>
+      <div class="pm-grid">
+        <div class="pm-cell"><div class="pm-k">Stack đề xuất</div><div class="pm-v">Next.js + SQLite</div></div>
+        <div class="pm-cell"><div class="pm-k">Insight gắn vào</div><div class="pm-v">3 đã kiểm chứng</div></div>
+        <div class="pm-cell"><div class="pm-k">Thời gian sinh</div><div class="pm-v">42.7s</div></div>
+        <div class="pm-cell"><div class="pm-k">Confidence</div><div class="pm-v" style="color:var(--red)">92%</div></div>
+      </div>
+    </div>
+    <div class="ov-actions">
+      <button id="ov-close">Đóng</button>
+      <button id="ov-open">Mở prototype →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TICK='FACTORY — PURE-AGENT COMPANY ✦ CA #042 ĐANG CHẠY ✦ 1 HUMAN · 5 AGENTS ✦ MANAGER → PLANNER → WORKERS → REVIEWER ✦ CLICK TO MAGIC ✦ ';
+document.getElementById('tick').innerHTML='<span>'+TICK+TICK+'</span><span>'+TICK+TICK+'</span>';
+
+/* ================= ORG DATA ================= */
+const ORG=[
+  {id:'mgr',name:'Manager',idx:'A-00',role:'điểm tiếp xúc duy nhất',tier:0,x:50,y:16},
+  {id:'pln',name:'Planner',idx:'A-01',role:'chia task + ước lượng',tier:1,x:50,y:46},
+  {id:'w1',name:'Claude-01',idx:'A-02',role:'coding worker',tier:2,x:15,y:82},
+  {id:'w2',name:'Claude-02',idx:'A-03',role:'coding worker',tier:2,x:38.5,y:82},
+  {id:'w3',name:'Grok-01',idx:'A-04',role:'build worker',tier:2,x:62,y:82},
+  {id:'qa', name:'Reviewer',idx:'A-05',role:'review + merge gate',tier:2,x:86,y:82}
+];
+let EDGES=[['mgr','pln'],['pln','w1'],['pln','w2'],['pln','w3'],['w1','qa'],['w2','qa'],['w3','qa'],['qa','mgr']];
+const state={};ORG.forEach(n=>state[n.id]={busy:false});
+let agents=5,tasksDone=0,tokens=0,prs=0,cost=0,qseq=1;
+
+/* ================= RENDER ================= */
+const floor=document.getElementById('floor');
+ORG.forEach(n=>{
+  const d=document.createElement('div');
+  d.className='node tier'+n.tier;d.id='nd-'+n.id;
+  d.style.left=n.x+'%';d.style.top=n.y+'%';
+  d.innerHTML='<div class="n-head"><span class="n-id">'+n.name+'</span><span class="n-idx">'+n.idx+'</span></div>'+
+    '<div class="n-role">'+n.role+'</div>'+
+    '<span class="n-status" id="st-'+n.id+'">Sẵn sàng</span>'+
+    '<div class="n-bar"><i id="bar-'+n.id+'"></i></div>';
+  floor.appendChild(d);
+});
+
+/* ================= WIRES ================= */
+const svg=document.getElementById('wires');
+function pt(id){const el=document.getElementById('nd-'+id);const r=el.getBoundingClientRect(),f=floor.getBoundingClientRect();return{x:r.left-f.left+r.width/2,y:r.top-f.top+r.height/2};}
+let wireEls=[];
+function layout(){
+  svg.setAttribute('viewBox','0 0 '+floor.clientWidth+' '+floor.clientHeight);
+  wireEls.forEach(w=>w.remove());wireEls=[];
+  EDGES.forEach(([a,b])=>{
+    const p1=pt(a),p2=pt(b);
+    const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+    ln.setAttribute('x1',p1.x);ln.setAttribute('y1',p1.y);
+    ln.setAttribute('x2',p2.x);ln.setAttribute('y2',p2.y);
+    ln.setAttribute('stroke','rgba(242,242,242,0.16)');ln.setAttribute('stroke-width','2');
+    svg.appendChild(ln);wireEls.push(ln);
+  });
+}
+addEventListener('resize',layout);
+function packet(a,b,cb){
+  const p1=pt(a),p2=pt(b);
+  const c=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  c.setAttribute('width','9');c.setAttribute('height','9');
+  c.setAttribute('fill','#ff2b2b');
+  svg.appendChild(c);
+  const t0=performance.now(),dur=700;
+  hot(a,true);setTimeout(()=>hot(a,false),dur);
+  (function anim(now){
+    let k=(now-t0)/dur;
+    if(k>=1){c.remove();cb&&cb();return;}
+    const e=k<0.5?2*k*k:-1+(4-2*k)*k;
+    c.setAttribute('x',p1.x+(p2.x-p1.x)*e-4.5);
+    c.setAttribute('y',p1.y+(p2.y-p1.y)*e-4.5);
+    requestAnimationFrame(anim);
+  })(t0);
+}
+function hot(id,on){
+  document.getElementById('nd-'+id).classList.toggle('hot',on);
+  const r=document.getElementById('rr-'+id);if(r)r.classList.toggle('hot',on);
+}
+
+/* ================= ROSTER ================= */
+function renderRoster(){
+  document.getElementById('r-list').innerHTML=ORG.map(n=>
+   '<div class="r-item" id="rr-'+n.id+'"><div class="r-row"><span class="r-name">'+n.name+'</span><span class="r-state'+(state[n.id].busy?' on':'')+'" id="rs-'+n.id+'">'+(state[n.id].busy?'Đang làm':'Rảnh')+'</span></div><div class="r-meta">'+n.idx+' · '+n.role+'</div></div>').join('');
+  document.getElementById('r-count').textContent=ORG.length;
+}
+renderRoster();
+function setStatus(id,cls,label){
+  const el=document.getElementById('st-'+id);
+  if(!el)return;
+  el.className='n-status'+(cls?' '+cls:'');
+  el.textContent=label;
+}
+function setBusy(id,b){
+  state[id].busy=b;
+  const rs=document.getElementById('rs-'+id);
+  if(rs){rs.textContent=b?'Đang làm':'Rảnh';rs.classList.toggle('on',b);}
+}
+function progress(id,dur){
+  const bar=document.getElementById('bar-'+id);
+  bar.style.transition='none';bar.style.width='0%';
+  void bar.offsetWidth;
+  bar.style.transition='width '+dur+'ms steps(20)';bar.style.width='100%';
+  setTimeout(()=>{bar.style.transition='none';bar.style.width='0%';},dur+200);
+}
+
+/* ================= QUEUE ================= */
+function addTask(name,owner){
+  const q=document.getElementById('q-list');
+  const empty=q.querySelector('.q-empty');if(empty)empty.remove();
+  const d=document.createElement('div');d.className='q-item';
+  d.innerHTML='<span class="q-tag" id="qt-'+qseq+'">Hàng đợi</span><div><div class="q-name">#'+qseq+' '+name+'</div><div class="q-owner">'+owner+'</div></div>';
+  q.prepend(d);
+  document.getElementById('q-count').textContent=q.querySelectorAll('.q-item').length;
+  return qseq++;
+}
+function tagTask(id,txt,cls){
+  const el=document.getElementById('qt-'+id);
+  if(el){el.textContent=txt;el.className='q-tag'+(cls?' '+cls:'');}
+}
+
+/* ================= FEED ================= */
+const feed=document.getElementById('feed');
+function fmsg(cls,who,txt){
+  const t=new Date().toTimeString().slice(0,5);
+  const d=document.createElement('div');
+  d.innerHTML='<span class="t">'+t+'</span> <span class="'+cls+'">['+who+']</span> '+txt;
+  feed.prepend(d);
+  while(feed.children.length>40)feed.lastChild.remove();
+}
+fmsg('sys','FACTORY','Ca #042 bắt đầu. Toàn bộ agent online.');
+
+/* ================= STATS ================= */
+function bumpTokens(n){
+  tokens+=n;cost=tokens*0.0000045;
+  document.getElementById('pill-cost').textContent='$'+cost.toFixed(2);
+}
+
+/* ================= PIPELINE ================= */
+const cmdInput=document.getElementById('cmd'),typingEl=document.getElementById('typing');
+const REPLIES=['Nhận đề bài. Để mình chia nhỏ và phân công cho xưởng.','Ok, đưa vào backlog của ca này. Planner sẽ cắt task ngay.','Đã hiểu yêu cầu. Triển khai theo quy trình chuẩn nhà máy.'];
+const TASK_NAMES=['thêm trang thanh toán','nối API billing','viết test đăng ký','làm màn hình thống kê','refactor auth flow'];
+let running=false;
+function submit(){
+  const txt=cmdInput.value.trim();
+  if(!txt||running){if(running)fmsg('mg','Manager','Đang gác máy — đợi lô hiện tại xong đã nhé.');return;}
+  running=true;cmdInput.value='';
+  fmsg('mg','Bạn','“'+txt+'”');
+  typingEl.classList.add('show');
+  setStatus('mgr','think','Suy nghĩ');setBusy('mgr',true);hot('mgr',true);
+  bumpTokens(1840+Math.floor(Math.random()*900));
+  setTimeout(()=>{
+    typingEl.classList.remove('show');
+    fmsg('mg','Manager',REPLIES[Math.floor(Math.random()*REPLIES.length)]);
+    setStatus('mgr','','Điều phối');
+    packet('mgr','pln',()=>{
+      setStatus('pln','think','Lên kế hoạch');setBusy('pln',true);
+      bumpTokens(2600);
+      const taskId=addTask(txt.slice(0,26)+(txt.length>26?'…':''),'Planner');
+      setTimeout(()=>{
+        tagTask(taskId,'Đang chạy','run');
+        setStatus('pln','','Đã chia task');setBusy('pln',false);
+        fmsg('wk','Planner','Chia thành 3 task con → phân công 3 worker.');
+        const workers=['w1','w2','w3'];
+        let finished=0;
+        workers.forEach((w,i)=>{
+          setTimeout(()=>packet('pln',w,()=>{
+            setStatus(w,'busy','Coding');setBusy(w,true);
+            const dur=3600+i*700+Math.random()*800;
+            progress(w,dur);hot(w,true);
+            fmsg('wk',ORG.find(o=>o.id===w).name,'Nhận task: '+(TASK_NAMES[i]||'triển khai tính năng')+'.');
+            bumpTokens(5200+i*1300);
+            setTimeout(()=>packet(w,'qa',()=>{
+              setStatus(w,'ok','Xong');setBusy(w,false);
+              hot(w,false);hot('qa',true);
+              setStatus('qa','rev','Review');
+              bumpTokens(1900);
+              setTimeout(()=>{
+                finished++;
+                if(finished===workers.length){
+                  fmsg('ok','Reviewer','3/3 task đạt. Merge + mở PR #'+(140+prs+1)+'.');
+                  setStatus('qa','ok','Merged');setBusy('qa',false);hot('qa',false);
+                  prs++;tasksDone+=3;bumpTokens(900);
+                  tagTask(taskId,'Xong','done');
+                  setTimeout(()=>packet('qa','mgr',()=>{
+                    fmsg('mg','Manager','Xong! PR đã sẵn sàng để anh review. Tiếp theo nào.');
+                    ['mgr','pln'].forEach(id=>{setStatus(id,'',id==='mgr'?'Sẵn sàng':'Chờ task');setBusy(id,false);hot(id,false);});
+                    setStatus('qa','','Sẵn sàng');
+                    running=false;
+                  },350));
+                }
+              },1500);
+            }),dur+200);
+          }),i*420);
+        });
+      },2200);
+    });
+  },1600);
+}
+cmdInput.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+document.getElementById('cmd-go').onclick=submit;
+
+/* ================= SPAWN ================= */
+document.getElementById('spawn').onclick=function(){
+  agents++;
+  const id='wx'+agents;
+  const names=['Claude','Grok','Opus','Sonnet'];
+  const nm=names[agents%names.length]+'-0'+(agents%9);
+  const slot=ORG.filter(o=>o.special).length;
+  const nx=20+(slot%4)*22,ny=97;
+  ORG.push({id,name:nm,idx:'A-0'+agents,role:'coding worker · mới deploy',tier:2,x:Math.min(nx,88),y:ny,special:true});
+  EDGES.push(['pln',id],[id,'qa']);
+  const n=ORG[ORG.length-1];
+  const d=document.createElement('div');
+  d.className='node tier2 spawn-in';d.id='nd-'+id;
+  d.style.left=n.x+'%';d.style.top=n.y+'%';
+  d.innerHTML='<div class="n-head"><span class="n-id">'+nm+'</span><span class="n-idx">A-0'+agents+'</span></div>'+
+    '<span class="n-status ok">Online</span><div class="n-bar"><i id="bar-'+id+'"></i></div>';
+  floor.appendChild(d);
+  state[id]={busy:false};
+  layout();
+  document.getElementById('pill-agents').textContent=agents;
+  renderRoster();
+  fmsg('ok','FACTORY','Deploy worker mới: '+nm+' · gắn vào dây chuyền.');
+  bumpTokens(600);
+};
+
+/* ================= BOOT ================= */
+layout();
+setTimeout(layout,400);
+</script>
+</body>
+</html>

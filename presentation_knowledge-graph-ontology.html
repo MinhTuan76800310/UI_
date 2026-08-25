@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ONTOGRAPH — Knowledge Graph Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06070a;
+  --panel:rgba(11,14,20,0.62);
+  --border:rgba(255,255,255,0.08);
+  --border-bright:rgba(70,230,255,0.45);
+  --text:#e2ecef;
+  --text-mid:#87979e;
+  --text-dim:#525f66;
+  --accent:#46e6ff;
+  --accent-dim:rgba(70,230,255,0.12);
+  --hot:#ff2d8c;
+  --violet:#8b7bff;
+  --ok:#4ade80;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.04em;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+
+/* ---------- ambience ---------- */
+#graph{position:fixed;inset:0;z-index:0;display:block;cursor:grab}
+#graph.dragging{cursor:grabbing}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse 75% 65% at center,transparent 32%,rgba(0,0,0,0.72) 100%)}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0.045;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='250'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.scanline{position:fixed;left:0;right:0;height:140px;top:-160px;pointer-events:none;z-index:3;opacity:0;background:linear-gradient(to bottom,transparent,rgba(70,230,255,0.10) 55%,rgba(70,230,255,0.28) 98%,transparent);transition:none}
+body.scanning .scanline{opacity:1}
+
+/* ---------- hud chrome ---------- */
+.hud-corner{position:fixed;width:26px;height:26px;border:1px solid var(--accent);opacity:0.5;pointer-events:none;z-index:20}
+.c-tl{top:18px;left:18px;border-right:none;border-bottom:none}
+.c-tr{top:18px;right:18px;border-left:none;border-bottom:none}
+.c-bl{bottom:18px;left:18px;border-right:none;border-top:none}
+.c-br{bottom:18px;right:18px;border-left:none;border-top:none}
+
+/* ---------- header ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:flex-start;justify-content:space-between;padding:26px 52px 0;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:14px}
+.logo-mark{width:30px;height:30px;position:relative;flex-shrink:0}
+.logo-mark::before,.logo-mark::after{content:'';position:absolute;inset:4px;border:1.5px solid var(--accent)}
+.logo-mark::after{transform:rotate(45deg) scale(0.82);border-color:var(--violet);box-shadow:0 0 14px rgba(139,123,255,0.55);animation:spin 9s linear infinite}
+.logo-mark::before{box-shadow:0 0 14px rgba(70,230,255,0.4)}
+@keyframes spin{to{transform:rotate(405deg)}}
+.brand-name{font-family:'Syncopate',sans-serif;font-weight:700;font-size:19px;letter-spacing:0.22em;line-height:1}
+.brand-sub{font-size:9px;color:var(--text-dim);margin-top:6px;letter-spacing:0.32em}
+
+.layers{display:flex;gap:4px;background:var(--panel);backdrop-filter:blur(16px);border:1px solid var(--border);padding:5px}
+.layer-tab{background:transparent;border:1px solid transparent;color:var(--text-mid);padding:9px 15px;font-size:10px;letter-spacing:0.2em;transition:all .25s ease;position:relative;white-space:nowrap}
+.layer-tab:hover{color:var(--text)}
+.layer-tab.active{color:var(--accent);border-color:var(--border-bright);background:var(--accent-dim);box-shadow:0 0 18px rgba(70,230,255,0.12) inset}
+.layer-tab .cnt{display:block;font-size:8px;color:var(--text-dim);margin-top:4px;letter-spacing:0.1em}
+
+.status{display:flex;flex-direction:column;gap:7px;text-align:right;font-size:9.5px;color:var(--text-mid)}
+.status-row{display:flex;align-items:center;justify-content:flex-end;gap:9px;letter-spacing:0.18em}
+.dot{width:6px;height:6px;background:var(--text-dim);border-radius:50%}
+.dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+/* ---------- query dock ---------- */
+.dock{position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;width:min(720px,calc(100vw - 48px))}
+.mode-seg{display:flex;border:1px solid var(--border);background:var(--panel);backdrop-filter:blur(14px)}
+.mode-btn{background:transparent;border:none;color:var(--text-dim);padding:12px 13px;font-size:10px;letter-spacing:0.16em;transition:all .2s}
+.mode-btn.active{color:#04121a;background:var(--accent);font-weight:500;box-shadow:0 0 18px rgba(70,230,255,0.45)}
+.q-input-wrap{flex:1;display:flex;align-items:center;background:var(--panel);backdrop-filter:blur(14px);border:1px solid var(--border);transition:border-color .25s,box-shadow .25s}
+.q-input-wrap:focus-within{border-color:var(--border-bright);box-shadow:0 0 24px rgba(70,230,255,0.10)}
+.q-input{flex:1;background:transparent;border:none;outline:none;color:var(--text);padding:12px 14px;font-size:12px;letter-spacing:0.05em}
+.q-input::placeholder{color:var(--text-dim)}
+.q-go{background:transparent;border:none;border-left:1px solid var(--border);color:var(--accent);padding:12px 16px;font-size:10px;letter-spacing:0.2em;transition:all .2s}
+.q-go:hover{background:var(--accent-dim)}
+
+/* ---------- side panels ---------- */
+.panel{position:fixed;z-index:25;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--border);padding:20px 16px;transition:transform .45s cubic-bezier(.4,0,.2,1)}
+.panel::before{content:'';position:absolute;top:-1px;left:18px;right:18px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+.p-label{font-size:9px;color:var(--text-dim);letter-spacing:0.34em;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.p-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+#sources{left:26px;top:150px;width:236px;max-height:calc(100vh - 320px);overflow-y:auto}
+.src-item{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:10px 8px;border:1px solid transparent;transition:all .2s;cursor:pointer;margin-bottom:2px}
+.src-item:hover{border-color:var(--border);background:rgba(255,255,255,0.02)}
+.src-ico{width:26px;height:26px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--accent)}
+.src-body{min-width:0}
+.src-name{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-mid)}
+.src-meta{font-size:8.5px;color:var(--text-dim);margin-top:4px;letter-spacing:0.08em}
+.src-bar{height:2px;background:rgba(255,255,255,0.06);margin-top:6px;overflow:hidden}
+.src-fill{height:100%;background:var(--accent);box-shadow:0 0 8px var(--accent);width:0;transition:width 1.6s cubic-bezier(.4,0,.2,1)}
+
+#inspector{right:26px;top:150px;width:264px;max-height:calc(100vh - 300px);overflow-y:auto;transform:translateX(120%)}
+#inspector.open{transform:translateX(0)}
+.insp-close{position:absolute;top:10px;right:12px;background:none;border:none;color:var(--text-dim);font-size:14px}
+.insp-close:hover{color:var(--hot)}
+.chip{display:inline-block;font-size:8.5px;letter-spacing:0.22em;padding:5px 9px;border:1px solid;margin-bottom:12px}
+.chip.entity{color:var(--accent);border-color:rgba(70,230,255,.4)}
+.chip.concept{color:var(--violet);border-color:rgba(139,123,255,.4)}
+.chip.source{color:var(--text-mid);border-color:var(--border)}
+.chip.insight{color:var(--hot);border-color:rgba(255,45,140,.4)}
+.insp-name{font-family:'Syncopate',sans-serif;font-size:14px;line-height:1.5;letter-spacing:0.06em;margin-bottom:10px}
+.insp-desc{color:var(--text-mid);font-size:10.5px;line-height:1.75;margin-bottom:16px}
+.triple-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 6px;border-top:1px solid rgba(255,255,255,0.05);font-size:9.5px}
+.triple-row .pred{color:var(--text-dim);font-size:8px;letter-spacing:0.12em;text-align:center;white-space:nowrap}
+.triple-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.triple-row .obj{color:var(--accent);text-align:right}
+.insp-links{margin-top:14px}
+.link-item{display:flex;justify-content:space-between;gap:8px;padding:7px 6px;font-size:10px;color:var(--text-mid);cursor:pointer;border-left:2px solid transparent;transition:all .2s}
+.link-item:hover{color:var(--text);border-left-color:var(--accent);background:var(--accent-dim)}
+
+/* ---------- console ---------- */
+#console{position:fixed;left:26px;bottom:158px;width:400px;max-width:calc(100vw - 52px);z-index:26;background:var(--panel);backdrop-filter:blur(18px);border:1px solid var(--border);padding:16px;display:none}
+#console.show{display:block;animation:rise .35s ease}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.con-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.con-title{font-size:9px;letter-spacing:0.3em;color:var(--text-dim)}
+.con-x{background:none;border:none;color:var(--text-dim)}
+.con-x:hover{color:var(--hot)}
+#con-body{font-size:10.5px;line-height:1.85;color:var(--text-mid);max-height:180px;overflow-y:auto}
+#con-body .hl{color:var(--accent)}
+#con-body .hot{color:var(--hot)}
+#con-body .dim{color:var(--text-dim)}
+.cursor-blink::after{content:'▋';color:var(--accent);animation:blink 0.9s steps(1) infinite;margin-left:2px}
+@keyframes blink{50%{opacity:0}}
+
+/* ---------- footer / magic ---------- */
+footer{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:flex-end;padding:0 52px 26px;pointer-events:none}
+footer>*{pointer-events:auto}
+.hints{display:flex;gap:16px;font-size:9.5px;color:var(--text-dim);letter-spacing:0.16em}
+.hints>div{display:flex;align-items:center;gap:8px}
+.key{display:inline-block;padding:4px 7px;background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--text);font-size:9px;letter-spacing:0.14em}
+.readout{display:flex;gap:22px;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--border);padding:10px 16px}
+.readout>div{display:flex;flex-direction:column;gap:3px}
+.r-label{color:var(--text-dim);font-size:8.5px;letter-spacing:0.24em}
+.r-val{color:var(--accent);font-size:11px;letter-spacing:0.08em}
+
+.magic-btn{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(70,230,255,0.14),rgba(139,123,255,0.14));border:1px solid var(--border-bright);color:var(--text);padding:14px 26px;font-size:11px;letter-spacing:0.26em;transition:all .3s;overflow:hidden}
+.magic-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(70,230,255,0.22) 50%,transparent 70%);transform:translateX(-100%);animation:sheen 3.2s ease infinite}
+@keyframes sheen{0%,55%{transform:translateX(-100%)}90%,100%{transform:translateX(100%)}}
+.magic-btn:hover{box-shadow:0 0 34px rgba(70,230,255,0.35);border-color:var(--accent)}
+.magic-spark{color:var(--accent);font-size:14px;animation:pulse 1.6s ease-in-out infinite}
+
+/* ---------- magic overlay ---------- */
+#overlay{position:fixed;inset:0;z-index:80;background:rgba(4,5,8,0.88);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center}
+#overlay.show{display:flex}
+.ov-box{width:min(680px,calc(100vw - 40px));background:var(--panel);border:1px solid var(--border);padding:34px 34px 28px;position:relative;animation:rise .4s ease}
+.ov-box::before{content:'';position:absolute;top:-1px;left:24px;right:24px;height:1px;background:linear-gradient(90deg,transparent,var(--hot),var(--accent),transparent)}
+.ov-title{font-family:'Syncopate',sans-serif;font-size:15px;letter-spacing:0.2em;margin-bottom:4px}
+.ov-sub{font-size:10px;color:var(--text-dim);letter-spacing:0.2em;margin-bottom:24px}
+.steps{display:flex;flex-direction:column;gap:0;margin-bottom:22px}
+.step{display:grid;grid-template-columns:26px 1fr;gap:14px;align-items:start;padding:11px 0;opacity:0.22;transition:opacity .4s, transform .4s;transform:translateX(-8px)}
+.step.on{opacity:1;transform:none}
+.step.done{opacity:0.85}
+.step-num{width:22px;height:22px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--text-mid);margin-top:1px}
+.step.on .step-num{border-color:var(--accent);color:var(--accent);box-shadow:0 0 12px rgba(70,230,255,0.3)}
+.step.done .step-num{background:var(--accent);color:#04121a;border-color:var(--accent)}
+.step-t{font-size:11px;letter-spacing:0.14em;margin-bottom:4px}
+.step-d{font-size:9.5px;color:var(--text-mid);line-height:1.7}
+.proto{border:1px solid var(--border);padding:16px;display:none;grid-template-columns:110px 1fr;gap:16px;margin-bottom:20px;animation:rise .5s ease}
+.proto.show{display:grid}
+.proto-shot{border:1px solid rgba(70,230,255,0.3);background:rgba(70,230,255,0.03);padding:8px;display:flex;flex-direction:column;gap:6px}
+.sk{background:rgba(70,230,255,0.16);height:8px;animation:skIn .5s ease both}
+.sk.b{height:26px}
+.sk:nth-child(2){animation-delay:.12s}.sk:nth-child(3){animation-delay:.24s}.sk:nth-child(4){animation-delay:.36s}
+@keyframes skIn{from{opacity:0;transform:scaleX(.6)}to{opacity:1;transform:none}}
+.proto-meta{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.pm-row{display:flex;justify-content:space-between;font-size:10px;color:var(--text-mid)}
+.pm-row b{color:var(--accent);font-weight:500}
+.ov-actions{display:flex;gap:10px;justify-content:flex-end}
+.btn{background:transparent;border:1px solid var(--border);color:var(--text-mid);padding:11px 18px;font-size:10px;letter-spacing:0.18em;transition:all .25s}
+.btn:hover{color:var(--text);border-color:var(--border-bright)}
+.btn.primary{background:var(--accent);color:#04121a;border-color:var(--accent);font-weight:500}
+.btn.primary:hover{box-shadow:0 0 24px rgba(70,230,255,0.5)}
+
+/* tooltip */
+#tip{position:fixed;z-index:40;pointer-events:none;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--border-bright);padding:9px 12px;font-size:10px;display:none;max-width:240px;line-height:1.6}
+#tip .t-type{font-size:8px;letter-spacing:0.24em;color:var(--text-dim);display:block;margin-bottom:3px}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:rgba(70,230,255,0.25)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- loader ---------- */
+.loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:200;transition:opacity .8s ease}
+.loader.hidden{opacity:0;pointer-events:none}
+.loader-text{font-family:'Syncopate',sans-serif;font-size:12px;letter-spacing:0.45em;color:var(--accent)}
+.loader-bar{width:220px;height:1.5px;background:rgba(255,255,255,0.08);overflow:hidden;position:relative}
+.loader-fill{position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left;animation:loadFill 1.3s cubic-bezier(.4,0,.2,1) forwards;box-shadow:0 0 10px var(--accent)}
+@keyframes loadFill{to{transform:scaleX(1)}}
+.loader-sub{font-size:9px;color:var(--text-dim);letter-spacing:0.3em}
+
+/* ---------- responsive ---------- */
+@media(max-width:1180px){
+  header{padding:20px 24px 0}
+  footer{padding:0 24px 20px}
+  #sources{left:16px;top:132px;width:210px}
+  #inspector{right:16px;top:132px;width:238px}
+  .hints{display:none}
+}
+@media(max-width:820px){
+  .status{display:none}
+  .layer-tab{padding:8px 9px;font-size:8.5px;letter-spacing:0.1em}
+  .layer-tab .cnt{display:none}
+  header{flex-wrap:wrap;gap:10px}
+  .layers{order:3;width:100%;overflow-x:auto}
+  #sources{display:none}
+  #inspector{left:12px;right:12px;top:auto;bottom:252px;width:auto;max-height:30vh}
+  #console{left:12px;right:12px;width:auto;bottom:auto;top:150px;max-height:34vh}
+  .dock{top:auto;bottom:148px;flex-wrap:wrap}
+  .mode-seg{order:2}
+  .q-input-wrap{order:1;min-width:100%}
+  .magic-btn{bottom:84px;width:calc(100vw - 32px);justify-content:center}
+  .readout{display:none}
+  footer{padding-bottom:16px}
+  .ov-box{padding:22px 18px}
+  .proto{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader">
+  <div class="loader-text">MONTA TRƯỜNG TRI THỨC</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+  <div class="loader-sub">ONTOGRAPH BOOT / v0.9</div>
+</div>
+
+<canvas id="graph"></canvas>
+<div class="scanline" id="scan"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<div class="hud-corner c-tl"></div>
+<div class="hud-corner c-tr"></div>
+<div class="hud-corner c-bl"></div>
+<div class="hud-corner c-br"></div>
+
+<header>
+  <div class="brand">
+    <div class="logo-mark"></div>
+    <div>
+      <div class="brand-name">ONTOGRAPH</div>
+      <div class="brand-sub">KNOWLEDGE OS / WORKSPACE 01</div>
+    </div>
+  </div>
+  <nav class="layers" id="layers">
+    <button class="layer-tab active" data-layer="all">TẤT CẢ<span class="cnt" id="c-all">—</span></button>
+    <button class="layer-tab" data-layer="source">NGUỒN<span class="cnt" id="c-source">—</span></button>
+    <button class="layer-tab" data-layer="entity">Thực thể<span class="cnt" id="c-entity">—</span></button>
+    <button class="layer-tab" data-layer="concept">Khái niệm<span class="cnt" id="c-concept">—</span></button>
+    <button class="layer-tab" data-layer="insight">INSIGHT<span class="cnt" id="c-insight">—</span></button>
+  </nav>
+  <div class="status">
+    <div class="status-row"><span>ONTOLOGY ĐỒNG BỘ</span><span class="dot on"></span></div>
+    <div class="status-row"><span>6 NGUỒN ĐÃ IMPORT</span><span class="dot on"></span></div>
+    <div class="status-row"><span>EMBEDDING 128K CHUNKS</span><span class="dot on"></span></div>
+  </div>
+</header>
+
+<div class="dock">
+  <div class="mode-seg">
+    <button class="mode-btn active" data-mode="rag">RAG</button>
+    <button class="mode-btn" data-mode="onto">ONTOLOGY</button>
+  </div>
+  <div class="q-input-wrap">
+    <input class="q-input" id="q" placeholder="Hỏi về tài liệu của bạn… ví dụ: vì sao người dùng rời bỏ sớm?" autocomplete="off">
+    <button class="q-go" id="qgo">TRUY VẤN ▸</button>
+  </div>
+</div>
+
+<aside class="panel" id="sources">
+  <div class="p-label">NGUỒN ĐÃ IMPORT</div>
+  <div id="src-list"></div>
+</aside>
+
+<aside class="panel" id="inspector">
+  <button class="insp-close" id="insp-x">✕</button>
+  <div class="p-label">TRÌNH KÉO INSPECTOR</div>
+  <div id="insp-body"><div class="insp-desc">Chọn một node trên đồ thị để xem thuộc tính & quan hệ.</div></div>
+</aside>
+
+<div id="console">
+  <div class="con-head">
+    <span class="con-title" id="con-title">KẾT QUẢ TRUY VẤN</span>
+    <button class="con-x" id="con-x">✕</button>
+  </div>
+  <div id="con-body"></div>
+</div>
+
+<button class="magic-btn" id="magic">
+  <span class="magic-spark">✦</span> CLICK TO MAGIC — Ý TƯỞNG → PROTOTYPE
+</button>
+
+<footer>
+  <div class="hints">
+    <div><span class="key">KÉO</span>di chuyển</div>
+    <div><span class="key">LĂN</span>zoom</div>
+    <div><span class="key">CLICK</span>xem node</div>
+  </div>
+  <div class="readout">
+    <div><span class="r-label">NODES</span><span class="r-val" id="r-nodes">—</span></div>
+    <div><span class="r-label">EDGES</span><span class="r-val" id="r-edges">—</span></div>
+    <div><span class="r-label">CHẾ ĐỘ</span><span class="r-val" id="r-mode">RAG</span></div>
+  </div>
+</footer>
+
+<div id="tip"></div>
+
+<div id="overlay">
+  <div class="ov-box">
+    <div class="ov-title">CLICK TO MAGIC ✦</div>
+    <div class="ov-sub">PIPELINE: Ý TƯỞNG → ONTOLOGY → SPEC → PROTOTYPE</div>
+    <div class="steps" id="steps">
+      <div class="step"><div class="step-num">01</div><div><div class="step-t">PHÂN TÍCH Ý ĐỊNH</div><div class="step-d" id="sd-1">Đang đọc ý tưởng đầu vào…</div></div></div>
+      <div class="step"><div class="step-num">02</div><div><div class="step-t">TRUY VẤN ONTOLOGY</div><div class="step-d" id="sd-2">Dò nhiều hop trên đồ thị tri thức cá nhân…</div></div></div>
+      <div class="step"><div class="step-num">03</div><div><div class="step-t">TỔNG HỢP SPEC</div><div class="step-d" id="sd-3">Rút ra yêu cầu chức năng từ insight đã kiểm chứng…</div></div></div>
+      <div class="step"><div class="step-num">04</div><div><div class="step-t">DỰNG PROTOTYPE</div><div class="step-d" id="sd-4">Sinh khung giao diện chạy được…</div></div></div>
+    </div>
+    <div class="proto" id="proto">
+      <div class="proto-shot">
+        <div class="sk b"></div><div class="sk"></div><div class="sk"></div><div class="sk b" style="height:14px"></div>
+      </div>
+      <div class="proto-meta">
+        <div class="pm-row"><span>Prototype</span><b>Habit Tracker MVP</b></div>
+        <div class="pm-row"><span>Stack đề xuất</span><b>Next.js + SQLite</b></div>
+        <div class="pm-row"><span>Insight gắn vào</span><b>3 đã kiểm chứng</b></div>
+        <div class="pm-row"><span>Thời gian sinh</span><b>42.7s</b></div>
+        <div class="pm-row"><span>Confidence</span><b>92%</b></div>
+      </div>
+    </div>
+    <div class="ov-actions">
+      <button class="btn" id="ov-close">ĐÓNG</button>
+      <button class="btn primary" id="ov-open">MỞ PROTOTYPE ▸</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const TYPES = {
+  source:{color:'#8fa3ad',label:'NGUỒN'},
+  entity:{color:'#46e6ff',label:'THỰC THỂ'},
+  concept:{color:'#8b7bff',label:'KHÁI NIỆM'},
+  insight:{color:'#ff2d8c',label:'INSIGHT'}
+};
+const RAW_NODES = [
+  // sources
+  {id:'prd', t:'source', l:'PRD sản phẩm v2.4.pdf', d:'Document · 48 trang · cập nhật 12/08'},
+  {id:'wiki', t:'source', l:'Notion — Product Wiki', d:'Workspace · 214 trang'},
+  {id:'gh', t:'source', l:'GitHub: api-gateway', d:'Repo · 380 commits'},
+  {id:'meet', t:'source', l:'Meeting Notes 21/08', d:'Transcript · 62 phút'},
+  {id:'cust', t:'source', l:'Phỏng vấn khách hàng', d:'Batch 12 cuộc · Q3'},
+  {id:'comp', t:'source', l:'Phân tích đối thủ', d:'Research · 5 sản phẩm'},
+  // entities
+  {id:'user', t:'entity', l:'Người dùng', d:'Thực thể trung tâm của hệ thống.'},
+  {id:'plan', t:'entity', l:'Gói Pro', d:'Gói trả phí 199k/tháng.'},
+  {id:'pay', t:'entity', l:'Hệ thống thanh toán', d:'Module billing trong api-gateway.'},
+  {id:'auth', t:'entity', l:'Auth Service', d:'Đăng nhập SSO + email.'},
+  {id:'onb', t:'entity', l:'Onboarding Flow', d:'5 bước từ signup đến giá trị đầu tiên.'},
+  {id:'rep', t:'entity', l:'Báo cáo tuần', d:'Email tổng hợp gửi mỗi thứ Hai.'},
+  // concepts
+  {id:'ttv', t:'concept', l:'Time-to-value', d:'Thời gian từ signup đến giá trị đầu tiên.'},
+  {id:'ret', t:'concept', l:'Retention Loop', d:'Vòng lặp giữ chân người dùng.'},
+  {id:'hab', t:'concept', l:'Habit Trigger', d:'Tác nhân hình thành thói quen sử dụng.'},
+  {id:'fun', t:'concept', l:'Freemium Funnel', d:'Phễu chuyển đổi free → paid.'},
+  // insights
+  {id:'i1', t:'insight', l:'TTV > 7 ngày ⇒ churn ×2.3', d:'Suy ra từ phỏng vấn + sự kiện sử dụng.'},
+  {id:'i2', t:'insight', l:'41% rơi ở bước kết nối dữ liệu', d:'Phễu onboarding, batch Q3.'},
+  {id:'i3', t:'insight', l:'Chuyển đổi Pro tăng sau báo cáo tuần đầu', d:'Báo cáo tuần là habit trigger tự nhiên.'},
+];
+const RAW_EDGES = [
+  ['prd','user'],['prd','plan'],['prd','onb'],
+  ['wiki','ttv'],['wiki','ret'],['wiki','fun'],
+  ['gh','pay'],['gh','auth'],['gh','onb'],
+  ['meet','i2'],['meet','ttv'],
+  ['cust','i1'],['cust','i2'],['cust','i3'],
+  ['comp','fun'],['comp','i3'],
+  ['user','auth'],['user','onb'],['user','plan'],
+  ['plan','pay'],['pay','auth'],
+  ['onb','ttv'],['ttv','i1'],['i1','ret'],
+  ['onb','i2'],['i2','ret'],['i2','ttv'],
+  ['rep','i3'],['i3','hab'],['hab','ret'],['ret','fun'],['plan','fun']
+];
+const REL = {'prd':'định nghĩa','wiki':'ghi chép','gh':'hiện thực bởi','meet':'trích từ','cust':'phát hiện từ','comp':'so sánh với','user':'liên quan','plan':'liên quan','pay':'thuộc','auth':'thuộc','onb':'gồm','rep':'gửi cho','ttv':'đo bằng','ret':'củng cố','hab':'kích hoạt','fun':'nạp vào','i1':'hỗ trợ','i2':'chỉ ra','i3':'chỉ ra'};
+
+const SOURCES_META = [
+  {icon:'⬡',name:'PRD sản phẩm v2.4.pdf',meta:'PDF · 48 trang · hôm nay'},
+  {icon:'▤',name:'Notion — Product Wiki',meta:'214 trang · đồng bộ 5 phút trước'},
+  {icon:'⑂',name:'GitHub: api-gateway',meta:'380 commits · webhook đang bật'},
+  {icon:'◉',name:'Meeting Notes 21/08',meta:'Audio → transcript · xong'},
+  {icon:'☰',name:'Phỏng vấn khách hàng',meta:'12 bản ghi · đang embed 87%'},
+  {icon:'◈',name:'Phân tích đối thủ',meta:'Manual upload · xong'}
+];
+
+const QUERIES = [
+  {k:['churn','rời bỏ','roi văng','giữ chân','retention'],
+   rag:['[RAG] quét 128k chunks → 14 đoạn khớp (score 0.74–0.89)','• "…người dùng thường bỏ sau ngày 8 nếu chưa thấy giá trị…" — cust_07.txt','• "…bước 3 onboarding có tỉ lệ bỏ cao nhất…" — meet_2108.txt','Trả lời: nghi vấn churn nằm ở onboarding + TTV dài. (trích dẫn, không suy diễn)'],
+   onto:['[ONTOLOGY] duyệt đa hop trên đồ thị:','(Người dùng)→(Onboarding Flow)→(Time-to-value)→(i1)','(i2) 41% rơi ở bước kết nối dữ liệu ⇒ kéo dài TTV','(i1) TTV > 7 ngày ⇒ churn ×2.3','⟹ SUY DIỄN MỚI: sửa bước 3 onboarding ⇒ cắt 2.6 ngày TTV ⇒ giảm ~35% churn rủi ro.','RAG thông thường không nối được chuỗi 4 hop này.']},
+  {k:['onboarding','bước 3','kết nối dữ liệu'],
+   rag:['[RAG] 9 đoạn khớp từ PRD + meeting notes','• "Bước 3: kết nối nguồn dữ liệu (Google Sheets, CSV)…" — prd p.21','Trả lời: bước 3 là điểm nghẽn được nhắc 6 lần trong tài liệu.'],
+   onto:['[ONTOLOGY] (Onboarding Flow)—gồm→(Bước 3)←chỉ ra—(i2)','(i2)—kéo dài→(TTV)—vượt ngưỡng→(i1 churn)','⟹ SUY DIỄN MỚI: tách bước 3 thành tuỳ chọn sau-signup, ưu tiên giá trị mẫu trước.']},
+  {k:['pro','thanh toán','pricing','giá','chuyển đổi'],
+   rag:['[RAG] 11 đoạn khớp từ wiki + phân tích đối thủ','• "Gói Pro 199k/tháng, mở khoá báo cáo tuần…" — wiki/funnel','Trả lời: conversion gắn với việc mở khoá báo cáo tuần.'],
+   onto:['[ONTOLOGY] (Gói Pro)—nạp vào→(Freemium Funnel)←củng cố—(Retention Loop)','(Báo cáo tuần)—kích hoạt→(Habit Trigger)←chỉ ra—(i3)','⟹ SUY DIỄN MỚI: đẩy paywall ngay sau báo cáo tuần đầu tiên thay vì day-3.']}
+];
+
+/* ================= CANVAS ENGINE ================= */
+const cv=document.getElementById('graph'),ctx=cv.getContext('2d');
+let W,H,DPR=Math.min(window.devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';}
+addEventListener('resize',resize);resize();
+
+const nodes=[],nodeById={};
+RAW_NODES.forEach((n,i)=>{
+  const a=i/RAW_NODES.length*Math.PI*2,R=Math.min(W,H)*0.32;
+  const o={...n,x:W/2+Math.cos(a)*R,y:H/2+Math.sin(a)*R*0.8,vx:0,vy:0,r:n.t==='source'?5:n.t==='entity'?7:n.t==='concept'?8:9,alpha:1};
+  nodes.push(o);nodeById[n.id]=o;
+});
+const edges=RAW_EDGES.map(([a,b])=>({a:nodeById[a],b:nodeById[b]}));
+
+let cam={x:0,y:0,z:1},drag=null,moved=false,mouse={x:-1e4,y:-1e4},hover=null,sel=null;
+let activeLayer='all';
+
+function visible(n){return activeLayer==='all'||n.t===activeLayer||sel===n;}
+function edgeVisible(e){return visible(e.a)&&visible(e.b);}
+
+function step(){
+  for(const n of nodes){
+    n.vx*=0.86;n.vy*=0.86;
+  }
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+    const a=nodes[i],b=nodes[j];if(!visible(a)||!visible(b))continue;
+    let dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy||1,d=Math.sqrt(d2);
+    const f=(a.t!==b.t?2600:4200)/d2;
+    dx/=d;dy/=d;a.vx-=dx*f;a.vy-=dy*f;b.vx+=dx*f;b.vy+=dy*f;
+  }
+  for(const e of edges){
+    if(!edgeVisible(e))continue;
+    const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,d=Math.hypot(dx,dy)||1;
+    const f=(d-170)*0.004;
+    e.a.vx+=dx/d*f*e.a.alpha;e.a.vy+=dy/d*f*e.a.alpha;
+    e.b.vx-=dx/d*f*e.b.alpha;e.b.vy-=dy/d*f*e.b.alpha;
+  }
+  for(const n of nodes){
+    if(!visible(n)){n.alpha=Math.max(0,n.alpha-0.08);}else{n.alpha=Math.min(1,n.alpha+0.08);}
+    if(n===drag)n.vx=n.vy=0;
+    n.vx+=(W/2-n.x)*0.0016;n.vy+=(H*0.54-n.y)*0.0022;
+    n.x+=n.vx;n.y+=n.vy;
+  }
+}
+function toScreen(p){return[(p.x-cam.x)*cam.z,(p.y-cam.y)*cam.z];}
+function toWorld(x,y){return[x/cam.z+cam.x,y/cam.z+cam.y];}
+
+let tGlobal=0;
+function draw(){
+  tGlobal++;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#06070a';ctx.fillRect(0,0,W,H);
+  // faint grid
+  ctx.strokeStyle='rgba(255,255,255,0.02)';ctx.lineWidth=1;
+  const gs=64*cam.z,ox=(-cam.x*cam.z)%gs,oy=(-cam.y*cam.z)%gs;
+  ctx.beginPath();
+  for(let x=ox;x<W;x+=gs){ctx.moveTo(x,0);ctx.lineTo(x,H);}
+  for(let y=oy;y<H;y+=gs){ctx.moveTo(0,y);ctx.lineTo(W,y);}
+  ctx.stroke();
+
+  // edges
+  for(const e of edges){
+    if(!edgeVisible(e))continue;
+    const[a,b]=toScreen(e.a),[c,d]=toScreen(e.b);
+    const hot=queryPath.includes(e);
+    ctx.strokeStyle=hot?'rgba(255,45,140,'+(0.85)+')':'rgba(255,255,255,'+(0.09*e.a.alpha*e.b.alpha)+')';
+    ctx.lineWidth=hot?1.6:1;
+    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();
+    // flowing particle on hot edges
+    if(hot){
+      const p=(tGlobal*0.012)%1;
+      const px=a+(c-a)*p,py=b+(d-b)*p;
+      ctx.fillStyle='#ff2d8c';ctx.shadowColor='#ff2d8c';ctx.shadowBlur=10;
+      ctx.beginPath();ctx.arc(px,py,2.4,0,7);ctx.fill();ctx.shadowBlur=0;
+    }
+  }
+  // nodes
+  for(const n of nodes){
+    const[x,y]=toScreen(n);if(n.alpha<=0.02)continue;
+    const col=TYPES[n.t].color;
+    const hov=(hover===n)||(sel===n);
+    const r=(n.r+(hov?3:0))*cam.z;
+    // halo
+    const g=ctx.createRadialGradient(x,y,0,x,y,r*4.2);
+    g.addColorStop(0,col+ (n.t==='insight'?'44':'33'));g.addColorStop(1,'transparent');
+    ctx.globalAlpha=n.alpha*(hov?1:0.8);
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*4.2,0,7);ctx.fill();
+    // ring
+    ctx.strokeStyle=col;ctx.lineWidth=hov?1.6:1;
+    ctx.globalAlpha=n.alpha*(hov?1:0.75);
+    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+    // core pulse
+    const pr=r*0.42*(1+0.18*Math.sin(tGlobal*0.05+n.x));
+    ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=hov?16:8;
+    ctx.beginPath();ctx.arc(x,y,pr,0,7);ctx.fill();
+    ctx.shadowBlur=0;
+    // label
+    ctx.globalAlpha=n.alpha*(hov||sel===n?1:0.62);
+    ctx.fillStyle=hov&&sel===n?'#fff':col;
+    ctx.font=(hov?'600 ':'400 ')+'10px JetBrains Mono';
+    ctx.textAlign='center';
+    ctx.fillText(n.l,x,y+r+14*cam.z);
+    ctx.globalAlpha=1;
+  }
+}
+
+function pick(sx,sy){
+  let best=null,bd=18*18;
+  for(const n of nodes){
+    if(!visible(n))continue;
+    const[x,y]=toScreen(n);
+    const d=(x-sx)**2+(y-sy)**2;
+    if(d<bd){bd=d;best=n;}
+  }
+  return best;
+}
+
+cv.addEventListener('mousedown',e=>{drag=pick(e.clientX,e.clientY)||'pan';moved=false;cv.classList.add('dragging');});
+addEventListener('mousemove',e=>{
+  mouse.x=e.clientX;mouse.y=e.clientY;
+  if(drag){
+    moved=true;
+    if(drag==='pan'){cam.x-=e.movementX/cam.z;cam.y-=e.movementY/cam.z;}
+    else{const[wx,wy]=toWorld(e.clientX,e.clientY);drag.x=wx;drag.y=wy;}
+  }else{
+    hover=pick(e.clientX,e.clientY);
+    cv.style.cursor=hover?'pointer':'';
+    showTip(hover,e.clientX,e.clientY);
+  }
+});
+addEventListener('mouseup',e=>{
+  if(drag&&!moved&&drag!=='pan'){select(drag);}
+  drag=null;cv.classList.remove('dragging');
+});
+cv.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const nz=Math.min(2.4,Math.max(0.45,cam.z*(e.deltaY<0?1.09:0.92)));
+  cam.x+=e.clientX/cam.z-e.clientX/nz;cam.y+=e.clientY/cam.z-e.clientY/nz;
+  cam.z=nz;
+},{passive:false});
+// touch: pan + tap
+let tStart=null;
+cv.addEventListener('touchstart',e=>{const t=e.touches[0];tStart={x:t.clientX,y:t.clientY,cx:cam.x,cy:cam.y,node:pick(t.clientX,t.clientY)};},{passive:true});
+cv.addEventListener('touchmove',e=>{if(!tStart)return;const t=e.touches[0];cam.x=tStart.cx-(t.clientX-tStart.x)/cam.z;cam.y=tStart.cy-(t.clientY-tStart.y)/cam.z;},{passive:true});
+cv.addEventListener('touchend',e=>{if(tStart){const d=Math.hypot(e.changedTouches[0].clientX-tStart.x,e.changedTouches[0].clientY-tStart.y);if(d<8&&tStart.node)select(tStart.node);}tStart=null;});
+
+const tip=document.getElementById('tip');
+function showTip(n,x,y){
+  if(!n){tip.style.display='none';return;}
+  tip.innerHTML='<span class="t-type">'+TYPES[n.t].label+'</span>'+n.l+'<br><span style="color:var(--text-dim)">'+n.d+'</span>';
+  tip.style.display='block';
+  tip.style.left=Math.min(innerWidth-260,x+16)+'px';
+  tip.style.top=(y+18)+'px';
+}
+
+/* ================= LAYERS ================= */
+document.getElementById('layers').addEventListener('click',e=>{
+  const b=e.target.closest('.layer-tab');if(!b)return;
+  document.querySelectorAll('.layer-tab').forEach(t=>t.classList.toggle('active',t===b));
+  activeLayer=b.dataset.layer;sel=null;closeInspector();
+});
+
+/* ================= INSPECTOR ================= */
+const insp=document.getElementById('inspector'),inspBody=document.getElementById('insp-body');
+function openInspector(){insp.classList.add('open');}
+function closeInspector(){insp.classList.remove('open');}
+document.getElementById('insp-x').onclick=()=>{sel=null;closeInspector();};
+function neighbors(id){return edges.filter(e=>e.a.id===id||e.b.id===id).map(e=>e.a.id===id?{other:e.b,rel:REL[id]||'liên quan',out:true}:{other:e.a,rel:REL[e.a.id]||'liên quan',out:false});}
+function select(n){
+  sel=n;openInspector();
+  const nb=neighbors(n.id).slice(0,6);
+  inspBody.innerHTML=
+    '<span class="chip '+n.t+'">'+TYPES[n.t].label+'</span>'+
+    '<div class="insp-name">'+n.l+'</div>'+
+    '<div class="insp-desc">'+n.d+'</div>'+
+    '<div class="p-label" style="margin-bottom:4px">QUAN HỆ (TRIPLES)</div>'+
+    nb.map(x=>'<div class="triple-row"><span>'+(x.out?'NODE NÀY':x.other.l)+'</span><span class="pred">▸ '+x.rel.toUpperCase()+' ▸</span><span class="obj" data-id="'+x.other.id+'">'+(x.out?x.other.l:'NODE NÀY')+'</span></div>').join('')+
+    '<div class="insp-links">'+nb.slice(0,4).map(x=>'<div class="link-item" data-jump="'+x.other.id+'"><span>▸ '+x.other.l+'</span><span style="color:var(--text-dim)">'+TYPES[x.other.t].label+'</span></div>').join('')+'</div>';
+}
+inspBody.addEventListener('click',e=>{
+  const j=e.target.closest('[data-jump]');
+  if(j){const n=nodeById[j.dataset.jump];if(n){cam.x=n.x-innerWidth/(2*cam.z);cam.y=n.y-innerHeight/(2*cam.z);select(n);}}
+});
+
+/* ================= QUERY ================= */
+let queryPath=[];
+const conEl=document.getElementById('console'),conBody=document.getElementById('con-body'),conTitle=document.getElementById('con-title');
+document.getElementById('con-x').onclick=()=>{conEl.classList.remove('show');queryPath=[];};
+document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('active',x===b));
+  document.getElementById('r-mode').textContent=b.textContent.trim();
+});
+function findQuery(txt){txt=txt.toLowerCase();return QUERIES.find(q=>q.k.some(k=>txt.includes(k)))||null;}
+
+const scan=document.getElementById('scan');
+function sweep(cb){
+  document.body.classList.add('scanning');
+  let y=-160,t0=performance.now();
+  (function anim(now){
+    const p=(now-t0)/900;
+    y=-160+p*(H+340);
+    scan.style.transform='translateY('+y+'px)';
+    if(p<1)requestAnimationFrame(anim);
+    else{document.body.classList.remove('scanning');cb&&cb();}
+  })(t0);
+}
+
+function runQuery(){
+  const txt=document.getElementById('q').value.trim();
+  if(!txt)return;
+  const mode=document.querySelector('.mode-btn.active').dataset.mode;
+  conTitle.textContent='KẾT QUẢ · CHẾ ĐỘ '+(mode==='rag'?'RAG':'ONTOLOGY');
+  conBody.innerHTML='';conEl.classList.add('show');
+  queryPath=[];
+  sweep(()=>{
+    const q=findQuery(txt);
+    const lines=q?q[mode]:['[RAG] 6 đoạn khớp (score thấp)','Không tìm thấy cụm này trong tài liệu đã import. Hãy thử: "churn", "onboarding", "pricing".'];
+    if(mode==='onto'){
+      // light up a demo path
+      queryPath=edges.filter(e=>['onb','ttv'].includes(e.a.id)||['onb','ttv','i1','ret'].includes(e.b.id));
+    }
+    typeLines(lines);
+  });
+}
+document.getElementById('qgo').onclick=runQuery;
+document.getElementById('q').addEventListener('keydown',e=>{if(e.key==='Enter')runQuery();});
+
+function typeLines(lines){
+  let i=0;
+  (function next(){
+    if(i>=lines.length)return;
+    const raw=lines[i++];
+    const div=document.createElement('div');
+    const cls=raw.startsWith('[ONTOLOGY]')||raw.startsWith('⟹')?'hl':raw.startsWith('(i')?'hot':raw.startsWith('•')?'':'dim';
+    if(cls)div.className=cls;
+    conBody.appendChild(div);
+    let c=0;const speed=raw.startsWith('•')?2:6;
+    div.classList.add('cursor-blink');
+    (function tick(){
+      c+=speed;
+      div.textContent=raw.slice(0,c);
+      conBody.scrollTop=conBody.scrollHeight;
+      if(c<raw.length)setTimeout(tick,12);
+      else{div.classList.remove('cursor-blink');setTimeout(next,120);}
+    })();
+  })();
+}
+
+/* ================= MAGIC ================= */
+const ov=document.getElementById('overlay'),proto=document.getElementById('proto');
+const stepEls=[...document.querySelectorAll('#steps .step')];
+const sd=['sd-1','sd-2','sd-3','sd-4'].map(id=>document.getElementById(id));
+const STEP_TXT=[
+  ['Nhận ý tưởng: “một app theo dõi thói quen hằng ngày”.',null],
+  ['Tìm thấy 4 node liên quan: Habit Trigger ← i3 ← Báo cáo tuần; Retention Loop.',null],
+  ['Rút 3 yêu cầu đã được insight của chính bạn kiểm chứng:','streak hiển thị trước · reminder 9h sáng · báo cáo tuần tự động.'],
+  ['Sinh Next.js + SQLite · 14 component · deploy preview sẵn sàng.',null]
+];
+let magicTimers=[];
+document.getElementById('magic').onclick=()=>{
+  ov.classList.add('show');proto.classList.remove('show');
+  stepEls.forEach(s=>{s.classList.remove('on','done');});
+  sd.forEach((el,i)=>el.innerHTML=STEP_TXT[i][0]);
+  magicTimers.forEach(clearTimeout);magicTimers=[];
+  const delays=[300,1600,3300,5200],dur=[1300,1700,1900,1500];
+  delays.forEach((d,i)=>{
+    magicTimers.push(setTimeout(()=>{stepEls.forEach((s,j)=>{s.classList.toggle('on',j===i);s.classList.toggle('done',j<i);});if(STEP_TXT[i][1])sd[i].innerHTML=STEP_TXT[i][0]+'<br>'+STEP_TXT[i][1];},d));
+    magicTimers.push(setTimeout(()=>stepEls[i].classList.add('done'),d+dur[i]));
+  });
+  magicTimers.push(setTimeout(()=>proto.classList.add('show'),7000));
+};
+document.getElementById('ov-close').onclick=()=>ov.classList.remove('show');
+ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('show');});
+document.getElementById('ov-open').onclick=function(){this.textContent='ĐANG KHỞI TẠO PREVIEW…';setTimeout(()=>{this.textContent='MỞ PROTOTYPE ▸';ov.classList.remove('show');},900);};
+
+/* ================= SOURCES ================= */
+document.getElementById('src-list').innerHTML=SOURCES_META.map((s,i)=>
+ '<div class="src-item"><div class="src-ico">'+s.icon+'</div><div class="src-body"><div class="src-name">'+s.name+'</div><div class="src-meta">'+s.meta+'</div><div class="src-bar"><div class="src-fill" data-w="'+(70+i*6)+'"></div></div></div></div>').join('');
+setTimeout(()=>document.querySelectorAll('.src-fill').forEach(f=>f.style.width=f.dataset.w+'%'),600);
+
+/* ================= STATS & LOOP ================= */
+document.getElementById('r-nodes').textContent=RAW_NODES.length;
+document.getElementById('r-edges').textContent=RAW_EDGES.length;
+for(let t in TYPES){const c=RAW_NODES.filter(n=>n.t===t).length;const el=document.getElementById('c-'+t);if(el)el.textContent=c+' NODES';}
+document.getElementById('c-all').textContent=RAW_NODES.length+' NODES';
+
+(function loop(){step();draw();requestAnimationFrame(loop);})();
+
+/* loader off */
+setTimeout(()=>document.getElementById('loader').classList.add('hidden'),1500);
+</script>
+</body>
+</html>

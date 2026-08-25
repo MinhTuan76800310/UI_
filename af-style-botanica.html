@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Botanica — Xưởng agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Spline+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c120e;
+  --panel:#101812;
+  --line:rgba(233,230,216,0.12);
+  --line2:rgba(233,230,216,0.28);
+  --ink:#e9e6d8;
+  --mid:#9aa894;
+  --dim:#5f6d5c;
+  --sage:#a9c3a0;
+  --seed:#e0b169;
+  --seed-ink:#171106;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Spline Sans',sans-serif;font-size:12px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;background:none;border:none;color:inherit}
+input{font-family:inherit}
+::selection{background:var(--seed);color:var(--seed-ink)}
+
+/* ---------- header ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:flex-end;justify-content:space-between;padding:26px 40px 18px;pointer-events:none;background:linear-gradient(to bottom,rgba(12,18,14,0.92),transparent)}
+header>*{pointer-events:auto}
+.brand h1{font-family:'Alegreya',serif;font-style:italic;font-weight:500;font-size:30px;line-height:1}
+.brand h1 span{color:var(--sage)}
+.brand p{font-size:10px;color:var(--dim);letter-spacing:0.3em;text-transform:uppercase;margin-top:8px}
+.chips{display:flex;gap:14px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:9px 18px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;background:rgba(16,24,18,0.7)}
+.chip .k{font-size:8.5px;letter-spacing:0.24em;color:var(--dim);text-transform:uppercase}
+.chip .v{font-family:'Alegreya',serif;font-style:italic;font-size:15px}
+.chip .v b{color:var(--seed);font-weight:500}
+
+/* ---------- floor ---------- */
+#floor{position:absolute;top:110px;bottom:120px;left:290px;right:290px;z-index:2}
+#wires{position:absolute;inset:0;width:100%;height:100%}
+
+.node{position:absolute;width:168px;transform:translate(-50%,-50%);background:rgba(16,24,18,0.9);border:1px solid var(--line);border-radius:16px;z-index:3;transition:border-color .4s,transform .4s}
+.node:hover{transform:translate(-50%,-50%) translateY(-3px)}
+.node.tier0{width:200px;border-color:rgba(224,177,105,0.4)}
+.node.hot{border-color:var(--seed)}
+.n-head{padding:13px 16px 4px;display:flex;justify-content:space-between;align-items:baseline}
+.n-id{font-family:'Alegreya',serif;font-size:16px}
+.node.tier0 .n-id{font-size:18px;font-style:italic;color:var(--seed)}
+.n-idx{font-size:8.5px;color:var(--dim);letter-spacing:0.2em}
+.n-role{padding:0 16px 10px;font-family:'Alegreya',serif;font-style:italic;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n-status{display:block;padding:8px 16px;font-size:9.5px;letter-spacing:0.2em;text-transform:uppercase;color:var(--dim);border-top:1px solid var(--line);transition:all .4s}
+.n-status.busy{color:var(--seed)}
+.n-status.think{color:var(--ink)}
+.n-status.rev{color:var(--seed);background:rgba(224,177,105,0.07)}
+.n-status.ok{color:var(--sage);background:rgba(169,195,160,0.07)}
+.n-bar{height:3px;border-radius:0 0 16px 16px;overflow:hidden;background:var(--line)}
+.n-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sage),var(--seed))}
+#spawn{margin-top:16px;width:100%;border:1px dashed var(--line2);border-radius:999px;color:var(--mid);padding:12px;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;transition:all .35s}
+#spawn:hover{background:var(--sage);color:var(--bg);border-color:var(--sage)}
+.node.spawn-in{animation:spawnIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes spawnIn{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+
+/* ---------- panels ---------- */
+.panel{position:fixed;z-index:20;background:rgba(16,24,18,0.88);border:1px solid var(--line);border-radius:14px}
+#roster{top:120px;left:24px;width:252px;max-height:calc(100vh - 260px);display:flex;flex-direction:column}
+.p-head{display:flex;justify-content:space-between;align-items:baseline;padding:16px 18px 10px;font-size:9.5px;letter-spacing:0.26em;text-transform:uppercase;color:var(--dim)}
+.p-head b{font-family:'Alegreya',serif;font-style:italic;font-size:16px;color:var(--sage);letter-spacing:0}
+#r-list{flex:1;overflow-y:auto;padding:0 8px}
+.r-item{padding:11px 12px;border-radius:10px;border-left:2px solid transparent;transition:all .3s}
+.r-item.hot{border-left-color:var(--seed);background:rgba(224,177,105,0.06)}
+.r-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.r-name{font-family:'Alegreya',serif;font-size:14.5px}
+.r-state{font-size:8.5px;letter-spacing:0.2em;color:var(--dim);text-transform:uppercase}
+.r-state.on{color:var(--seed)}
+.r-meta{font-size:9px;color:var(--dim);margin-top:3px}
+#spawn{margin:12px 14px 14px;width:auto}
+
+#queue{top:120px;right:24px;width:264px;max-height:38vh;display:flex;flex-direction:column}
+#q-list{flex:1;overflow-y:auto;padding:0 8px 10px}
+.q-item{padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline}
+.q-tag{font-size:8.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--dim);border:1px solid var(--line2);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.q-tag.run{color:var(--seed);border-color:var(--seed)}
+.q-tag.done{color:var(--sage);border-color:var(--sage)}
+.q-name{font-size:11px;color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-owner{font-size:8.5px;color:var(--dim);letter-spacing:0.14em;text-transform:uppercase}
+.q-empty{padding:14px 16px;font-size:10.5px;color:var(--dim);line-height:1.8}
+
+#feedwrap{right:24px;bottom:24px;width:264px;height:34vh;display:flex;flex-direction:column}
+#feed{flex:1;overflow-y:auto;padding:10px 16px;font-size:10px;line-height:2;color:var(--mid)}
+#feed div{border-bottom:1px solid var(--line);padding:3px 0}
+#feed .t{color:var(--dim)}
+#feed .mg{color:var(--ink)}
+#feed .wk{color:var(--seed)}
+#feed .ok{color:var(--sage)}
+#feed .sys{color:var(--dim)}
+
+/* ---------- command ---------- */
+.cmd{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:31;width:min(640px,calc(100vw - 600px));min-width:320px;display:flex;align-items:center;background:rgba(16,24,18,0.9);border:1px solid var(--line2);border-radius:999px;padding:4px 4px 4px 22px;transition:border-color .3s}
+.cmd:focus-within{border-color:var(--sage)}
+.cmd-label{font-family:'Alegreya',serif;font-style:italic;font-size:14px;color:var(--sage);white-space:nowrap;margin-right:10px}
+.cmd-input{flex:1;background:transparent;border:none;outline:none;color:var(--ink);font-family:'Alegreya',serif;font-style:italic;font-size:14px;min-width:0}
+.cmd-input::placeholder{color:var(--dim)}
+.cmd-go{border-radius:999px;background:var(--seed);color:var(--seed-ink);padding:11px 22px;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;transition:all .3s;white-space:nowrap}
+.cmd-go:hover{background:var(--sage)}
+.typing{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:31;font-size:9.5px;color:var(--seed);letter-spacing:0.2em;text-transform:uppercase;display:none;background:var(--panel);border:1px solid var(--seed);border-radius:999px;padding:8px 18px}
+.typing.show{display:block}
+.typing i{animation:blk 0.8s steps(1) infinite;font-style:normal}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blk{50%{opacity:0.15}}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+
+@media(max-width:1240px){
+  #roster{width:216px}
+  #queue,#feedwrap{width:230px}
+  #floor{left:250px;right:266px}
+  .cmd{width:auto;left:250px;right:266px;transform:none}
+}
+@media(max-width:860px){
+  header{padding:18px 20px 12px;flex-wrap:wrap;gap:12px}
+  .brand h1{font-size:24px}
+  .chips{width:100%;overflow-x:auto}
+  #floor{left:8px;right:8px;top:150px;bottom:130px}
+  .node{width:88px}
+  .node.tier0{width:132px}
+  .n-idx{display:none}
+  #nd-w1{left:12%!important}#nd-w2{left:37.5%!important}#nd-w3{left:62.5%!important}#nd-qa{left:88%!important}
+  .n-role{display:none}
+  .n-id{font-size:12px}
+  .node.tier0 .n-id{font-size:14px}
+  #roster,#queue,#feedwrap{display:none}
+  .cmd{left:12px;right:12px;transform:none;bottom:16px;min-width:0}
+  .cmd-go{padding:10px 14px}
+  .typing{bottom:78px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Botanica <span>Atelier</span></h1>
+    <p>công ty agent của bạn</p>
+  </div>
+  <div class="chips">
+    <div class="chip"><span class="k">Ca làm việc</span><span class="v">#042</span></div>
+    <div class="chip"><span class="k">Nhân sự</span><span class="v">1 người · <b id="pill-agents">5</b> agents</span></div>
+    <div class="chip"><span class="k">Chi phí hôm nay</span><span class="v"><b id="pill-cost">$0.00</b></span></div>
+  </div>
+</header>
+
+<section id="floor">
+  <svg id="wires"></svg>
+</section>
+
+<aside class="panel" id="roster">
+  <div class="p-head"><span>01 — Phòng nhân sự</span><b id="r-count">6</b></div>
+  <div id="r-list"></div>
+  <button id="spawn">+ Tuyển worker mới</button>
+</aside>
+
+<aside class="panel" id="queue">
+  <div class="p-head"><span>02 — Bảng task</span><b id="q-count">0</b></div>
+  <div id="q-list"><div class="q-empty">Chưa có task. Giao việc cho Manager ở khung lệnh bên dưới.</div></div>
+</aside>
+
+<aside class="panel" id="feedwrap">
+  <div class="p-head"><span>03 — Nhật ký xưởng</span><b>LIVE</b></div>
+  <div id="feed"></div>
+</aside>
+
+<div class="typing" id="typing">Manager đang soạn<i>_</i><i>_</i><i>_</i></div>
+
+<div class="cmd">
+  <span class="cmd-label">Giao việc —</span>
+  <input class="cmd-input" id="cmd" placeholder="ví dụ: thêm trang thanh toán cho app" autocomplete="off">
+  <button class="cmd-go" id="cmd-go">Gửi</button>
+</div>
+
+<script>
+/* ================= ORG DATA ================= */
+const ORG=[
+  {id:'mgr',name:'Manager',idx:'A-00',role:'orchestrator · điểm tiếp xúc duy nhất',tier:0,x:50,y:16},
+  {id:'pln',name:'Planner',idx:'A-01',role:'coding planner · chia task + ước lượng',tier:1,x:50,y:46},
+  {id:'w1',name:'Claude-01',idx:'A-02',role:'coding worker',tier:2,x:15,y:82},
+  {id:'w2',name:'Claude-02',idx:'A-03',role:'coding worker',tier:2,x:38.5,y:82},
+  {id:'w3',name:'Grok-01',idx:'A-04',role:'build worker',tier:2,x:62,y:82},
+  {id:'qa', name:'Reviewer',idx:'A-05',role:'review + merge gate',tier:2,x:86,y:82}
+];
+let EDGES=[['mgr','pln'],['pln','w1'],['pln','w2'],['pln','w3'],['w1','qa'],['w2','qa'],['w3','qa'],['qa','mgr']];
+const state={};ORG.forEach(n=>state[n.id]={busy:false});
+let agents=5,tasksDone=0,tokens=0,prs=0,cost=0,qseq=1;
+
+/* ================= RENDER NODES ================= */
+const floor=document.getElementById('floor');
+ORG.forEach(n=>{
+  const d=document.createElement('div');
+  d.className='node tier'+n.tier;d.id='nd-'+n.id;
+  d.style.left=n.x+'%';d.style.top=n.y+'%';
+  d.innerHTML='<div class="n-head"><span class="n-id">'+n.name+'</span><span class="n-idx">'+n.idx+'</span></div>'+
+    '<div class="n-role">'+n.role+'</div>'+
+    '<span class="n-status" id="st-'+n.id+'">Sẵn sàng</span>'+
+    '<div class="n-bar"><i id="bar-'+n.id+'"></i></div>';
+  floor.appendChild(d);
+});
+
+/* ================= WIRES ================= */
+const svg=document.getElementById('wires');
+function pt(id){const el=document.getElementById('nd-'+id);const r=el.getBoundingClientRect(),f=floor.getBoundingClientRect();return{x:r.left-f.left+r.width/2,y:r.top-f.top+r.height/2};}
+let wireEls=[];
+function layout(){
+  svg.setAttribute('viewBox','0 0 '+floor.clientWidth+' '+floor.clientHeight);
+  wireEls.forEach(w=>w.remove());wireEls=[];
+  EDGES.forEach(([a,b])=>{
+    const p1=pt(a),p2=pt(b);
+    const ln=document.createElementNS('http://www.w3.org/2000/svg','path');
+    const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
+    const dx=p2.x-p1.x,dy=p2.y-p1.y,d=Math.hypot(dx,dy)||1;
+    const off=Math.min(24,d*0.12);
+    ln.setAttribute('d','M'+p1.x+' '+p1.y+' Q'+(mx-dy/d*off)+' '+(my+dx/d*off)+' '+p2.x+' '+p2.y);
+    ln.setAttribute('stroke','rgba(169,195,160,0.22)');ln.setAttribute('stroke-width','1');ln.setAttribute('fill','none');
+    svg.appendChild(ln);wireEls.push(ln);
+  });
+}
+addEventListener('resize',layout);
+function packet(a,b,cb){
+  const p1=pt(a),p2=pt(b);
+  const halo=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  halo.setAttribute('r','7');halo.setAttribute('fill','rgba(224,177,105,0.22)');
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('r','3');c.setAttribute('fill','#e0b169');
+  svg.appendChild(halo);svg.appendChild(c);
+  const t0=performance.now(),dur=800;
+  hot(a,true);setTimeout(()=>hot(a,false),dur);
+  (function anim(now){
+    let k=(now-t0)/dur;
+    if(k>=1){c.remove();halo.remove();cb&&cb();return;}
+    const e=k<0.5?2*k*k:-1+(4-2*k)*k;
+    const x=p1.x+(p2.x-p1.x)*e,y=p1.y+(p2.y-p1.y)*e;
+    c.setAttribute('cx',x);c.setAttribute('cy',y);
+    halo.setAttribute('cx',x);halo.setAttribute('cy',y);
+    requestAnimationFrame(anim);
+  })(t0);
+}
+function hot(id,on){
+  document.getElementById('nd-'+id).classList.toggle('hot',on);
+  const r=document.getElementById('rr-'+id);if(r)r.classList.toggle('hot',on);
+}
+
+/* ================= ROSTER ================= */
+function renderRoster(){
+  document.getElementById('r-list').innerHTML=ORG.map(n=>
+   '<div class="r-item" id="rr-'+n.id+'"><div class="r-row"><span class="r-name">'+n.name+'</span><span class="r-state'+(state[n.id].busy?' on':'')+'" id="rs-'+n.id+'">'+(state[n.id].busy?'Đang làm':'Rảnh')+'</span></div><div class="r-meta">'+n.idx+' · '+n.role+'</div></div>').join('');
+  document.getElementById('r-count').textContent=ORG.length;
+}
+renderRoster();
+function setStatus(id,cls,label){
+  const el=document.getElementById('st-'+id);
+  if(!el)return;
+  el.className='n-status'+(cls?' '+cls:'');
+  el.textContent=label;
+}
+function setBusy(id,b){
+  state[id].busy=b;
+  const rs=document.getElementById('rs-'+id);
+  if(rs){rs.textContent=b?'Đang làm':'Rảnh';rs.classList.toggle('on',b);}
+}
+function progress(id,dur){
+  const bar=document.getElementById('bar-'+id);
+  bar.style.transition='none';bar.style.width='0%';
+  void bar.offsetWidth;
+  bar.style.transition='width '+dur+'ms cubic-bezier(.3,.6,.4,1)';bar.style.width='100%';
+  setTimeout(()=>{bar.style.transition='none';bar.style.width='0%';},dur+200);
+}
+
+/* ================= QUEUE ================= */
+function addTask(name,owner){
+  const q=document.getElementById('q-list');
+  const empty=q.querySelector('.q-empty');if(empty)empty.remove();
+  const d=document.createElement('div');d.className='q-item';
+  d.innerHTML='<span class="q-tag" id="qt-'+qseq+'">Hàng đợi</span><div><div class="q-name">#'+qseq+' '+name+'</div><div class="q-owner">'+owner+'</div></div>';
+  q.prepend(d);
+  document.getElementById('q-count').textContent=q.querySelectorAll('.q-item').length;
+  return qseq++;
+}
+function tagTask(id,txt,cls){
+  const el=document.getElementById('qt-'+id);
+  if(el){el.textContent=txt;el.className='q-tag'+(cls?' '+cls:'');}
+}
+
+/* ================= FEED ================= */
+const feed=document.getElementById('feed');
+function fmsg(cls,who,txt){
+  const t=new Date().toTimeString().slice(0,5);
+  const d=document.createElement('div');
+  d.innerHTML='<span class="t">'+t+'</span> <span class="'+cls+'">['+who+']</span> '+txt;
+  feed.prepend(d);
+  while(feed.children.length>40)feed.lastChild.remove();
+}
+fmsg('sys','FACTORY','Ca #042 bắt đầu. Toàn bộ agent online.');
+
+/* ================= STATS ================= */
+function bumpTokens(n){
+  tokens+=n;cost=tokens*0.0000045;
+  document.getElementById('pill-cost').textContent='$'+cost.toFixed(2);
+}
+
+/* ================= COMMAND PIPELINE ================= */
+const cmdInput=document.getElementById('cmd'),typingEl=document.getElementById('typing');
+const REPLIES=['Nhận đề bài. Để mình chia nhỏ và phân công cho xưởng.','Ok, đưa vào backlog của ca này. Planner sẽ cắt task ngay.','Đã hiểu yêu cầu. Triển khai theo quy trình chuẩn nhà máy.'];
+const TASK_NAMES=['thêm trang thanh toán','nối API billing','viết test đăng ký','làm màn hình thống kê','refactor auth flow'];
+let running=false;
+function submit(){
+  const txt=cmdInput.value.trim();
+  if(!txt||running){if(running)fmsg('mg','Manager','Đang gác máy — đợi lô hiện tại xong đã nhé.');return;}
+  running=true;cmdInput.value='';
+  fmsg('mg','Bạn','“'+txt+'”');
+  typingEl.classList.add('show');
+  setStatus('mgr','think','Suy nghĩ');setBusy('mgr',true);hot('mgr',true);
+  bumpTokens(1840+Math.floor(Math.random()*900));
+  setTimeout(()=>{
+    typingEl.classList.remove('show');
+    fmsg('mg','Manager',REPLIES[Math.floor(Math.random()*REPLIES.length)]);
+    setStatus('mgr','','Điều phối');
+    packet('mgr','pln',()=>{
+      setStatus('pln','think','Lên kế hoạch');setBusy('pln',true);
+      bumpTokens(2600);
+      const taskId=addTask(txt.slice(0,26)+(txt.length>26?'…':''),'Planner');
+      setTimeout(()=>{
+        tagTask(taskId,'Đang chạy','run');
+        setStatus('pln','','Đã chia task');setBusy('pln',false);
+        fmsg('wk','Planner','Chia thành 3 task con → phân công 3 worker.');
+        const workers=['w1','w2','w3'];
+        let finished=0;
+        workers.forEach((w,i)=>{
+          setTimeout(()=>packet('pln',w,()=>{
+            setStatus(w,'busy','Coding');setBusy(w,true);
+            const dur=3600+i*700+Math.random()*800;
+            progress(w,dur);hot(w,true);
+            fmsg('wk',ORG.find(o=>o.id===w).name,'Nhận task: '+(TASK_NAMES[i]||'triển khai tính năng')+'.');
+            bumpTokens(5200+i*1300);
+            setTimeout(()=>packet(w,'qa',()=>{
+              setStatus(w,'ok','Xong');setBusy(w,false);
+              hot(w,false);hot('qa',true);
+              setStatus('qa','rev','Review');
+              bumpTokens(1900);
+              setTimeout(()=>{
+                finished++;
+                if(finished===workers.length){
+                  fmsg('ok','Reviewer','3/3 task đạt. Merge + mở PR #'+(140+prs+1)+'.');
+                  setStatus('qa','ok','Merged');setBusy('qa',false);hot('qa',false);
+                  prs++;tasksDone+=3;bumpTokens(900);
+                  tagTask(taskId,'Xong','done');
+                  setTimeout(()=>packet('qa','mgr',()=>{
+                    fmsg('mg','Manager','Xong! PR đã sẵn sàng để anh review. Tiếp theo nào.');
+                    ['mgr','pln'].forEach(id=>{setStatus(id,'',id==='mgr'?'Sẵn sàng':'Chờ task');setBusy(id,false);hot(id,false);});
+                    setStatus('qa','','Sẵn sàng');
+                    running=false;
+                  },350));
+                }
+              },1500);
+            }),dur+200);
+          }),i*420);
+        });
+      },2200);
+    });
+  },1600);
+}
+cmdInput.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+document.getElementById('cmd-go').onclick=submit;
+
+/* ================= SPAWN ================= */
+document.getElementById('spawn').onclick=function(){
+  agents++;
+  const id='wx'+agents;
+  const names=['Claude','Grok','Opus','Sonnet'];
+  const nm=names[agents%names.length]+'-0'+(agents%9);
+  const slot=ORG.filter(o=>o.special).length;
+  const nx=20+(slot%4)*22,ny=97;
+  ORG.push({id,name:nm,idx:'A-0'+agents,role:'coding worker · mới deploy',tier:2,x:Math.min(nx,88),y:ny,special:true});
+  EDGES.push(['pln',id],[id,'qa']);
+  const n=ORG[ORG.length-1];
+  const d=document.createElement('div');
+  d.className='node tier2 spawn-in';d.id='nd-'+id;
+  d.style.left=n.x+'%';d.style.top=n.y+'%';
+  d.innerHTML='<div class="n-head"><span class="n-id">'+nm+'</span><span class="n-idx">A-0'+agents+'</span></div>'+
+    '<span class="n-status ok">Online</span><div class="n-bar"><i id="bar-'+id+'"></i></div>';
+  floor.appendChild(d);
+  state[id]={busy:false};
+  layout();
+  document.getElementById('pill-agents').textContent=agents;
+  renderRoster();
+  fmsg('ok','FACTORY','Deploy worker mới: '+nm+' · gắn vào dây chuyền.');
+  bumpTokens(600);
+};
+
+/* ================= BOOT ================= */
+layout();
+setTimeout(layout,400);
+</script>
+</body>
+</html>

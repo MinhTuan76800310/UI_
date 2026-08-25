@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlas Atelier — Công ty agent của bạn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#191713;
+  --bg2:#211e19;
+  --line:rgba(232,222,204,0.10);
+  --line-strong:rgba(232,222,204,0.22);
+  --text:#ece2d0;
+  --mid:#a89c88;
+  --dim:#6e6353;
+  --acc:#c96f4a;
+  --acc-soft:rgba(201,111,74,0.14);
+  --sage:#8a9a7b;
+  --gold:#d4a853;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+::selection{background:var(--acc);color:var(--bg)}
+
+header{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:baseline;justify-content:space-between;padding:26px 44px 0;pointer-events:none}
+header>*{pointer-events:auto}
+.brand h1{font-family:'Fraunces',serif;font-weight:500;font-size:26px;line-height:1}
+.brand p{font-size:11px;color:var(--dim);letter-spacing:0.22em;text-transform:uppercase;margin-top:8px}
+.chips{display:flex;gap:28px}
+.chip{text-align:right}
+.chip .k{font-size:9.5px;color:var(--dim);letter-spacing:0.24em;text-transform:uppercase;display:block;margin-bottom:4px}
+.chip .v{font-family:'Fraunces',serif;font-size:16px}
+.chip .v em{color:var(--acc);font-style:normal}
+
+/* ---------- floor ---------- */
+#floor{position:absolute;top:96px;bottom:130px;left:296px;right:296px;z-index:2}
+#wires{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;width:164px;transform:translate(-50%,-50%);text-align:center;z-index:3;transition:transform .3s}
+.node:hover{transform:translate(-50%,-50%) translateY(-2px)}
+.node.tier0{width:196px}
+.node.tier1{width:176px}
+.n-frame{background:var(--bg2);border:1px solid var(--line-strong);padding:18px 14px 14px;transition:border-color .3s}
+.node.tier0 .n-frame{border-color:rgba(201,111,74,0.5)}
+.node.hot .n-frame{border-color:var(--acc)}
+.node.done-flash .n-frame{border-color:var(--sage)}
+.n-role{font-family:'Fraunces',serif;font-style:italic;font-size:12px;color:var(--dim);margin-bottom:6px}
+.n-id{font-family:'Fraunces',serif;font-size:19px;font-weight:500;line-height:1.2}
+.node.tier0 .n-id{font-size:22px;color:var(--acc)}
+.n-meta{font-size:9.5px;color:var(--dim);letter-spacing:0.2em;text-transform:uppercase;margin-top:7px}
+.n-status{display:inline-block;margin-top:10px;font-size:9.5px;letter-spacing:0.2em;text-transform:uppercase;color:var(--dim);border:1px solid var(--line-strong);padding:5px 12px;transition:all .3s}
+.n-status.busy{color:var(--acc);border-color:var(--acc)}
+.n-status.think{color:var(--gold);border-color:var(--gold)}
+.n-status.rev{color:var(--text);border-color:var(--text)}
+.n-status.ok{color:var(--sage);border-color:var(--sage)}
+.n-bar{height:1px;background:var(--line);margin-top:12px;position:relative;overflow:hidden}
+.n-bar i{position:absolute;left:0;top:0;height:100%;width:0;background:var(--acc)}
+.node.spawn-in{animation:spawnIn .7s cubic-bezier(.4,0,.2,1) both}
+@keyframes spawnIn{from{opacity:0;transform:translate(-50%,-46%)}to{opacity:1;transform:translate(-50%,-50%)}}
+
+/* ---------- left column ---------- */
+.panel{position:fixed;z-index:20}
+#roster{left:44px;top:104px;width:236px;max-height:calc(100vh - 250px);overflow-y:auto}
+.p-label{font-size:10px;color:var(--dim);letter-spacing:0.26em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.p-label::after{content:'';flex:1;height:1px;background:var(--line)}
+.r-item{padding:12px 0;border-bottom:1px solid var(--line);border-left:2px solid transparent;padding-left:0;transition:all .25s}
+.r-item.hot{border-left-color:var(--acc);padding-left:10px}
+.r-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.r-name{font-family:'Fraunces',serif;font-size:15px;font-weight:500}
+.r-state{font-size:9px;color:var(--dim);letter-spacing:0.18em;text-transform:uppercase}
+.r-state.on{color:var(--acc)}
+.r-meta{font-size:11px;color:var(--dim);margin-top:3px;font-style:italic;font-family:'Fraunces',serif}
+#spawn{margin-top:16px;width:100%;background:none;border:1px solid var(--line-strong);color:var(--mid);padding:12px;font-size:10.5px;letter-spacing:0.2em;text-transform:uppercase;transition:all .25s}
+#spawn:hover{border-color:var(--acc);color:var(--acc)}
+
+/* ---------- right column ---------- */
+#queue{right:44px;top:104px;width:250px;max-height:40vh;overflow-y:auto}
+.q-item{padding:11px 0;border-bottom:1px solid var(--line)}
+.q-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.q-name{font-size:12.5px;color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-tag{font-size:8.5px;color:var(--dim);letter-spacing:0.16em;text-transform:uppercase;border:1px solid var(--line-strong);padding:3px 8px;white-space:nowrap;transition:all .3s}
+.q-tag.run{color:var(--acc);border-color:var(--acc)}
+.q-tag.done{color:var(--sage);border-color:var(--sage)}
+.q-owner{font-size:10px;color:var(--dim);font-style:italic;font-family:'Fraunces',serif;margin-top:3px}
+.q-empty{font-size:12px;color:var(--dim);font-style:italic;font-family:'Fraunces',serif;line-height:1.7}
+
+#feedwrap{right:44px;bottom:104px;width:250px;height:26vh;display:flex;flex-direction:column}
+#feed{flex:1;overflow-y:auto;font-size:11.5px;line-height:1.8;color:var(--mid);display:flex;flex-direction:column-reverse}
+#feed .t{color:var(--dim);font-size:10px}
+#feed .mg{color:var(--text);font-family:'Fraunces',serif;font-style:italic}
+#feed .wk{color:var(--acc)}
+#feed .ok{color:var(--sage)}
+#feed .sys{color:var(--dim)}
+#feed div{border-bottom:1px dotted var(--line);padding:5px 0}
+
+/* ---------- command ---------- */
+.cmd{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:31;width:min(620px,calc(100vw - 40px));border-bottom:1px solid var(--line-strong);display:flex;align-items:center;transition:border-color .3s;background:linear-gradient(to top,rgba(25,23,19,0.9),rgba(25,23,19,0))}
+.cmd:focus-within{border-color:var(--acc)}
+.cmd-label{font-family:'Fraunces',serif;font-style:italic;font-size:13px;color:var(--acc);padding:14px 16px 14px 0;white-space:nowrap}
+.cmd-input{flex:1;background:transparent;border:none;outline:none;color:var(--text);padding:16px 0;font-size:15px;font-family:'Fraunces',serif;font-style:italic}
+.cmd-input::placeholder{color:var(--dim)}
+.cmd-go{background:none;border:none;color:var(--mid);font-size:10.5px;letter-spacing:0.2em;text-transform:uppercase;padding:14px 0 14px 16px;white-space:nowrap;transition:color .2s}
+.cmd-go:hover{color:var(--acc)}
+.typing{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:31;font-family:'Fraunces',serif;font-style:italic;font-size:13px;color:var(--gold);display:none}
+.typing.show{display:block}
+.typing i{animation:blink 1.1s infinite;font-style:italic}
+.typing i:nth-child(2){animation-delay:.25s}.typing i:nth-child(3){animation-delay:.5s}
+@keyframes blink{50%{opacity:0.15}}
+
+/* ---------- overlay ---------- */
+#overlay{position:fixed;inset:0;z-index:80;background:rgba(18,16,12,0.94);display:none;align-items:center;justify-content:center}
+#overlay.show{display:flex}
+.ov-box{width:min(660px,calc(100vw - 40px));max-height:86vh;overflow-y:auto}
+.ov-kicker{font-size:10px;color:var(--acc);letter-spacing:0.3em;text-transform:uppercase;margin-bottom:12px}
+.ov-title{font-family:'Fraunces',serif;font-size:34px;font-weight:500;line-height:1.15;margin-bottom:26px}
+.steps{border-top:1px solid var(--line-strong)}
+.step{display:grid;grid-template-columns:70px 1fr;gap:20px;padding:18px 4px;border-bottom:1px solid var(--line);opacity:0.28;transition:opacity .5s}
+.step.on{opacity:1}
+.step.done{opacity:0.75}
+.step-num{font-family:'Fraunces',serif;font-size:15px;color:var(--dim);padding-top:2px}
+.step.on .step-num{color:var(--acc);font-style:italic}
+.step-t{font-size:14.5px;font-weight:500;margin-bottom:4px}
+.step-d{font-size:12.5px;color:var(--mid);line-height:1.7}
+.proto{margin:24px 0;border:1px solid var(--line-strong);padding:24px 26px;display:none}
+.proto.show{display:block;animation:rise2 .6s cubic-bezier(.4,0,.2,1)}
+@keyframes rise2{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.proto-kicker{font-size:10px;color:var(--dim);letter-spacing:0.26em;text-transform:uppercase;margin-bottom:6px}
+.proto-name{font-family:'Fraunces',serif;font-size:24px;font-weight:500;margin-bottom:16px}
+.pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
+.pm-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.pm-row span{color:var(--dim)}
+.pm-row b{color:var(--text);font-weight:500}
+.ov-actions{display:flex;gap:14px;margin-top:6px}
+.btn{background:none;border:1px solid var(--line-strong);color:var(--text);padding:13px 24px;font-size:11px;letter-spacing:0.22em;text-transform:uppercase;transition:all .25s}
+.btn:hover{border-color:var(--text)}
+.btn.primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary:hover{background:var(--acc);border-color:var(--acc)}
+
+/* ---------- footer readout ---------- */
+footer{position:fixed;bottom:0;left:44px;z-index:30;pointer-events:none}
+.readout{display:flex;gap:30px}
+.readout>div{display:flex;flex-direction:column;gap:2px}
+.r-label{font-size:9.5px;color:var(--dim);letter-spacing:0.24em;text-transform:uppercase}
+.r-val{font-family:'Fraunces',serif;font-size:17px}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--line-strong)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- responsive ---------- */
+@media(max-width:1240px){
+  header{padding:20px 24px 0}
+  #roster{left:24px;width:212px}
+  #queue{right:24px;width:222px}
+  #feedwrap{right:24px;width:222px}
+  #floor{left:252px;right:262px}
+  footer{left:24px}
+}
+@media(max-width:860px){
+  header{flex-direction:column;gap:12px}
+  .chips{width:100%;justify-content:flex-start;gap:20px;overflow-x:auto}
+  #roster,#queue,#feedwrap{display:none}
+  #floor{left:8px;right:8px;bottom:150px;top:110px}
+  .node{width:88px}
+  .node.tier0{width:136px}
+  .node.tier1{width:120px}
+  #nd-w1{left:12%!important}#nd-w2{left:37.5%!important}#nd-w3{left:62.5%!important}#nd-qa{left:88%!important}
+  .n-id{font-size:12px}
+  .node.tier0 .n-id{font-size:15px}
+  .n-role{display:none}
+  .cmd{width:calc(100vw - 24px);bottom:10px}
+  .typing{bottom:66px}
+  footer{display:none}
+  .ov-title{font-size:26px}
+  .pm-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Atlas Atelier</h1>
+    <p>Công ty agent của bạn</p>
+  </div>
+  <div class="chips">
+    <div class="chip"><span class="k">Ca làm việc</span><span class="v">#042 · đang chạy</span></div>
+    <div class="chip"><span class="k">Nhân sự</span><span class="v">1 người · <em id="pill-agents">5</em> agents</span></div>
+    <div class="chip"><span class="k">Chi phí hôm nay</span><span class="v" id="pill-cost">$0.00</span></div>
+  </div>
+</header>
+
+<section id="floor">
+  <svg id="wires"></svg>
+</section>
+
+<aside class="panel" id="roster">
+  <div class="p-label">Đội hình</div>
+  <div id="r-list"></div>
+  <button id="spawn">+ Tuyển worker mới</button>
+</aside>
+
+<aside class="panel" id="queue">
+  <div class="p-label">Bảng task</div>
+  <div id="q-list"><div class="q-empty">Chưa có task. Giao việc cho Manager ở khung lệnh bên dưới.</div></div>
+</aside>
+
+<aside class="panel" id="feedwrap">
+  <div class="p-label">Nhật ký xưởng</div>
+  <div id="feed"></div>
+</aside>
+
+<div class="typing" id="typing">Manager đang soạn<i>,</i><i> đang gõ</i><i>…</i></div>
+
+<div class="cmd">
+  <span class="cmd-label">Giao việc —</span>
+  <input class="cmd-input" id="cmd" placeholder="nói với Manager, ví dụ: thêm trang thanh toán cho app" autocomplete="off">
+  <button class="cmd-go" id="cmd-go">Gửi →</button>
+</div>
+
+<footer>
+  <div class="readout">
+    <div><span class="r-label">Task xong</span><span class="r-val" id="st-done">0</span></div>
+    <div><span class="r-label">Tokens</span><span class="r-val" id="st-tok">0</span></div>
+    <div><span class="r-label">PR đã mở</span><span class="r-val" id="st-pr">0</span></div>
+  </div>
+</footer>
+
+<div id="overlay">
+  <div class="ov-box">
+    <div class="ov-kicker">Click to Magic</div>
+    <div class="ov-title">Từ một ý tưởng,<br>thành thứ chạy được.</div>
+    <div class="steps" id="steps">
+      <div class="step"><div class="step-num">i.</div><div><div class="step-t">Phân tích ý định</div><div class="step-d" id="sd-1">Đang đọc ý tưởng đầu vào…</div></div></div>
+      <div class="step"><div class="step-num">ii.</div><div><div class="step-t">Truy vấn ontology</div><div class="step-d" id="sd-2">Dò nhiều hop trên đồ thị tri thức cá nhân…</div></div></div>
+      <div class="step"><div class="step-num">iii.</div><div><div class="step-t">Tổng hợp spec</div><div class="step-d" id="sd-3">Rút ra yêu cầu chức năng từ insight đã kiểm chứng…</div></div></div>
+      <div class="step"><div class="step-num">iv.</div><div><div class="step-t">Dựng prototype</div><div class="step-d" id="sd-4">Sinh khung giao diện chạy được…</div></div></div>
+    </div>
+    <div class="proto" id="proto">
+      <div class="proto-kicker">Prototype</div>
+      <div class="proto-name">Habit Tracker MVP</div>
+      <div class="pm-grid">
+        <div class="pm-row"><span>Stack đề xuất</span><b>Next.js + SQLite</b></div>
+        <div class="pm-row"><span>Insight gắn vào</span><b>3 đã kiểm chứng</b></div>
+        <div class="pm-row"><span>Thời gian sinh</span><b>42.7s</b></div>
+        <div class="pm-row"><span>Confidence</span><b style="color:var(--acc)">92%</b></div>
+      </div>
+    </div>
+    <div class="ov-actions">
+      <button class="btn" id="ov-close">Đóng</button>
+      <button class="btn primary" id="ov-open">Mở prototype →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= ORG DATA ================= */
+const ORG=[
+  {id:'mgr',name:'Manager',role:'điểm tiếp xúc duy nhất của bạn',tier:0,x:50,y:16},
+  {id:'pln',name:'Planner',role:'chia task & ước lượng',tier:1,x:50,y:46},
+  {id:'w1',name:'Claude-01',role:'coding worker',tier:2,x:15,y:82},
+  {id:'w2',name:'Claude-02',role:'coding worker',tier:2,x:38.5,y:82},
+  {id:'w3',name:'Grok-01',role:'build worker',tier:2,x:62,y:82},
+  {id:'qa', name:'Reviewer',role:'chốt duyệt & merge',tier:2,x:86,y:82}
+];
+let EDGES=[['mgr','pln'],['pln','w1'],['pln','w2'],['pln','w3'],['w1','qa'],['w2','qa'],['w3','qa'],['qa','mgr']];
+const state={};ORG.forEach(n=>state[n.id]={busy:false});
+let agents=5,tasksDone=0,tokens=0,prs=0,cost=0,qseq=1;
+
+/* ================= RENDER ================= */
+const floor=document.getElementById('floor');
+ORG.forEach(n=>{
+  const d=document.createElement('div');
+  d.className='node tier'+n.tier;d.id='nd-'+n.id;
+  d.style.left=n.x+'%';d.style.top=n.y+'%';
+  d.innerHTML='<div class="n-frame"><div class="n-role">'+n.role+'</div><div class="n-id">'+n.name+'</div>'+
+    '<span class="n-status" id="st-'+n.id+'">Sẵn sàng</span>'+
+    '<div class="n-bar"><i id="bar-'+n.id+'"></i></div></div>';
+  floor.appendChild(d);
+});
+
+/* ================= WIRES ================= */
+const svg=document.getElementById('wires');
+function pt(id){const el=document.getElementById('nd-'+id);const r=el.getBoundingClientRect(),f=floor.getBoundingClientRect();return{x:r.left-f.left+r.width/2,y:r.top-f.top+r.height/2};}
+let wireEls=[];
+function layout(){
+  svg.setAttribute('viewBox','0 0 '+floor.clientWidth+' '+floor.clientHeight);
+  wireEls.forEach(w=>w.remove());wireEls=[];
+  EDGES.forEach(([a,b])=>{
+    const p1=pt(a),p2=pt(b);
+    const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+    ln.setAttribute('x1',p1.x);ln.setAttribute('y1',p1.y);
+    ln.setAttribute('x2',p2.x);ln.setAttribute('y2',p2.y);
+    ln.setAttribute('stroke','rgba(232,222,204,0.13)');ln.setAttribute('stroke-width','1');
+    svg.appendChild(ln);wireEls.push(ln);
+  });
+}
+addEventListener('resize',layout);
+function packet(a,b,color,cb){
+  const p1=pt(a),p2=pt(b);
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('r','3');c.setAttribute('fill',color||'#c96f4a');
+  svg.appendChild(c);
+  const t0=performance.now(),dur=750;
+  hot(a,true);setTimeout(()=>hot(a,false),dur);
+  (function anim(now){
+    let k=(now-t0)/dur;
+    if(k>=1){c.remove();cb&&cb();return;}
+    const e=k<0.5?2*k*k:-1+(4-2*k)*k;
+    c.setAttribute('cx',p1.x+(p2.x-p1.x)*e);
+    c.setAttribute('cy',p1.y+(p2.y-p1.y)*e);
+    requestAnimationFrame(anim);
+  })(t0);
+}
+function hot(id,on){
+  document.getElementById('nd-'+id).classList.toggle('hot',on);
+  const r=document.getElementById('rr-'+id);if(r)r.classList.toggle('hot',on);
+}
+
+/* ================= ROSTER ================= */
+function renderRoster(){
+  document.getElementById('r-list').innerHTML=ORG.map(n=>
+   '<div class="r-item" id="rr-'+n.id+'"><div class="r-row"><span class="r-name">'+n.name+'</span><span class="r-state'+(state[n.id].busy?' on':'')+'" id="rs-'+n.id+'">'+(state[n.id].busy?'Đang làm':'Rảnh')+'</span></div><div class="r-meta">'+n.role+'</div></div>').join('');
+}
+renderRoster();
+function setStatus(id,cls,label){
+  const el=document.getElementById('st-'+id);
+  if(!el)return;
+  el.className='n-status'+(cls?' '+cls:'');
+  el.textContent=label;
+}
+function setBusy(id,b){
+  state[id].busy=b;
+  const rs=document.getElementById('rs-'+id);
+  if(rs){rs.textContent=b?'Đang làm':'Rảnh';rs.classList.toggle('on',b);}
+}
+function progress(id,dur){
+  const bar=document.getElementById('bar-'+id);
+  bar.style.transition='none';bar.style.width='0%';
+  void bar.offsetWidth;
+  bar.style.transition='width '+dur+'ms cubic-bezier(.4,0,.2,1)';bar.style.width='100%';
+  setTimeout(()=>{bar.style.transition='opacity .5s';bar.style.opacity='0';setTimeout(()=>{bar.style.opacity='1';bar.style.width='0%';},550);},dur+150);
+}
+
+/* ================= QUEUE ================= */
+function addTask(name,owner){
+  const q=document.getElementById('q-list');
+  const empty=q.querySelector('.q-empty');if(empty)empty.remove();
+  const d=document.createElement('div');d.className='q-item';
+  d.innerHTML='<div class="q-top"><span class="q-name">#'+qseq+' '+name+'</span><span class="q-tag" id="qt-'+qseq+'">Hàng đợi</span></div><div class="q-owner">'+owner+'</div>';
+  q.prepend(d);
+  return qseq++;
+}
+function tagTask(id,txt,cls){
+  const el=document.getElementById('qt-'+id);
+  if(el){el.textContent=txt;el.className='q-tag'+(cls?' '+cls:'');}
+}
+
+/* ================= FEED ================= */
+const feed=document.getElementById('feed');
+function fmsg(cls,who,txt){
+  const t=new Date().toTimeString().slice(0,5);
+  const d=document.createElement('div');
+  d.innerHTML='<span class="t">'+t+'</span> <span class="'+cls+'">['+who+']</span> '+txt;
+  feed.prepend(d);
+  while(feed.children.length>34)feed.lastChild.remove();
+}
+fmsg('sys','Atelier','Ca #042 bắt đầu. Toàn bộ agent online.');
+
+/* ================= STATS ================= */
+function bumpTokens(n){
+  tokens+=n;cost=tokens*0.0000045;
+  document.getElementById('st-tok').textContent=tokens.toLocaleString('vi-VN');
+  document.getElementById('pill-cost').textContent='$'+cost.toFixed(2);
+}
+
+/* ================= PIPELINE ================= */
+const cmdInput=document.getElementById('cmd'),typingEl=document.getElementById('typing');
+const REPLIES=['Nhận đề bài. Để mình chia nhỏ và phân công cho xưởng.','Ok, đưa vào backlog của ca này. Planner sẽ cắt task ngay.','Đã hiểu yêu cầu. Triển khai theo quy trình chuẩn atelier.'];
+const TASK_NAMES=['thêm trang thanh toán','nối API billing','viết test đăng ký','làm màn hình thống kê','refactor auth flow'];
+let running=false;
+function submit(){
+  const txt=cmdInput.value.trim();
+  if(!txt||running){if(running)fmsg('mg','Manager','Đang gác máy — đợi lô hiện tại xong đã nhé.');return;}
+  running=true;cmdInput.value='';
+  fmsg('mg','Bạn','“'+txt+'”');
+  typingEl.classList.add('show');
+  setStatus('mgr','think','Suy nghĩ');setBusy('mgr',true);hot('mgr',true);
+  bumpTokens(1840+Math.floor(Math.random()*900));
+  setTimeout(()=>{
+    typingEl.classList.remove('show');
+    fmsg('mg','Manager',REPLIES[Math.floor(Math.random()*REPLIES.length)]);
+    setStatus('mgr','','Điều phối');
+    packet('mgr','pln','#d4a853',()=>{
+      setStatus('pln','think','Lên kế hoạch');setBusy('pln',true);
+      bumpTokens(2600);
+      const taskId=addTask(txt.slice(0,26)+(txt.length>26?'…':''),'Planner');
+      setTimeout(()=>{
+        tagTask(taskId,'Đang chạy','run');
+        setStatus('pln','','Đã chia task');setBusy('pln',false);
+        fmsg('wk','Planner','Chia thành 3 task con → phân công 3 worker.');
+        const workers=['w1','w2','w3'];
+        let finished=0;
+        workers.forEach((w,i)=>{
+          setTimeout(()=>packet('pln',w,'#c96f4a',()=>{
+            setStatus(w,'busy','Đang làm');setBusy(w,true);
+            const dur=3600+i*700+Math.random()*800;
+            progress(w,dur);hot(w,true);
+            fmsg('wk',ORG.find(o=>o.id===w).name,'Nhận task: '+(TASK_NAMES[i]||'triển khai tính năng')+'.');
+            bumpTokens(5200+i*1300);
+            setTimeout(()=>packet(w,'qa','#c96f4a',()=>{
+              setStatus(w,'ok','Xong');setBusy(w,false);
+              hot(w,false);hot('qa',true);
+              setStatus('qa','rev','Duyệt');
+              bumpTokens(1900);
+              setTimeout(()=>{
+                finished++;
+                if(finished===workers.length){
+                  fmsg('ok','Reviewer','3/3 task đạt. Merge + mở PR #'+(140+prs+1)+'.');
+                  setStatus('qa','ok','Đã merge');setBusy('qa',false);hot('qa',false);
+                  prs++;tasksDone+=3;bumpTokens(900);
+                  document.getElementById('st-done').textContent=tasksDone;
+                  document.getElementById('st-pr').textContent=prs;
+                  tagTask(taskId,'Xong','done');
+                  setTimeout(()=>packet('qa','mgr','#8a9a7b',()=>{
+                    fmsg('mg','Manager','Xong! PR đã sẵn sàng để anh review. Tiếp theo nào.');
+                    ['mgr','pln'].forEach(id=>{setStatus(id,'',id==='mgr'?'Sẵn sàng':'Chờ task');setBusy(id,false);hot(id,false);});
+                    setStatus('qa','','Sẵn sàng');
+                    running=false;
+                  },400));
+                }
+              },1500);
+            }),dur+200);
+          }),i*420);
+        });
+      },2200);
+    });
+  },1600);
+}
+cmdInput.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+document.getElementById('cmd-go').onclick=submit;
+
+/* ================= SPAWN ================= */
+document.getElementById('spawn').onclick=function(){
+  agents++;
+  const id='wx'+agents;
+  const names=['Claude','Grok','Opus','Sonnet'];
+  const nm=names[agents%names.length]+'-0'+(agents%9);
+  const slot=ORG.filter(o=>o.special).length;
+  const nx=20+(slot%4)*22,ny=97;
+  ORG.push({id,name:nm,role:'coding worker · mới tuyển',tier:2,x:Math.min(nx,88),y:ny,special:true});
+  EDGES.push(['pln',id],[id,'qa']);
+  const n=ORG[ORG.length-1];
+  const d=document.createElement('div');
+  d.className='node tier2 spawn-in';d.id='nd-'+id;
+  d.style.left=n.x+'%';d.style.top=n.y+'%';
+  d.innerHTML='<div class="n-frame"><div class="n-role">'+n.role+'</div><div class="n-id">'+nm+'</div>'+
+    '<span class="n-status ok">Online</span><div class="n-bar"><i id="bar-'+id+'"></i></div></div>';
+  floor.appendChild(d);
+  state[id]={busy:false};
+  layout();
+  document.getElementById('pill-agents').textContent=agents;
+  renderRoster();
+  fmsg('ok','Atelier','Tuyển worker mới: '+nm+' · vào dây chuyền.');
+  bumpTokens(600);
+};
+
+/* ================= BOOT ================= */
+layout();
+setTimeout(layout,400);
+</script>
+</body>
+</html>
